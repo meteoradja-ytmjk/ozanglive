@@ -3,7 +3,7 @@
  */
 
 if (typeof window.refreshStudioAndControlRoom !== 'function') {
-  window.refreshStudioAndControlRoom = function() {
+  window.refreshStudioAndControlRoom = function () {
     if (typeof window.refreshControlRoom === 'function') {
       window.refreshControlRoom();
     } else if (typeof window.loadStreams === 'function') {
@@ -36,22 +36,22 @@ if (typeof window.refreshStudioAndControlRoom !== 'function') {
 // Toggle Connected Accounts collapsible
 function toggleConnectedAccounts() {
   console.log('[Collapsible] Toggle function called');
-  
+
   const accountsList = document.getElementById('connectedAccountsList');
   const chevron = document.getElementById('accountsChevron');
-  
+
   console.log('[Collapsible] accountsList:', accountsList);
   console.log('[Collapsible] chevron:', chevron);
-  
+
   if (!accountsList || !chevron) {
     console.error('[Collapsible] Elements not found!');
     return;
   }
-  
+
   const isHidden = accountsList.style.display === 'none' || !accountsList.style.display;
-  
+
   console.log('[Collapsible] Current state - isHidden:', isHidden);
-  
+
   if (isHidden) {
     // Expand
     console.log('[Collapsible] Expanding...');
@@ -63,7 +63,7 @@ function toggleConnectedAccounts() {
     accountsList.style.display = 'none';
     chevron.style.transform = 'rotate(0deg)';
   }
-  
+
   console.log('[Collapsible] Toggle complete');
 }
 
@@ -73,23 +73,23 @@ function toggleOAuthSection(event) {
     event.preventDefault();
     event.stopPropagation();
   }
-  
+
   console.log('[OAuth] Toggle function called');
-  
+
   const oauthSection = document.getElementById('oauthSection');
   const chevron = document.getElementById('oauthSectionChevron');
-  
+
   console.log('[OAuth] oauthSection:', oauthSection);
   console.log('[OAuth] chevron:', chevron);
-  
+
   if (!oauthSection || !chevron) {
     console.error('[OAuth] Elements not found!');
     return;
   }
-  
+
   const isHidden = oauthSection.classList.contains('hidden');
   console.log('[OAuth] isHidden:', isHidden);
-  
+
   if (isHidden) {
     // Expand
     oauthSection.classList.remove('hidden');
@@ -109,19 +109,19 @@ function toggleOAuthSectionModal(event) {
     event.preventDefault();
     event.stopPropagation();
   }
-  
+
   console.log('[OAuth Modal] Toggle function called');
-  
+
   const oauthSection = document.getElementById('oauthSectionModal');
   const chevron = document.getElementById('oauthSectionModalChevron');
-  
+
   if (!oauthSection || !chevron) {
     console.error('[OAuth Modal] Elements not found!');
     return;
   }
-  
+
   const isHidden = oauthSection.classList.contains('hidden');
-  
+
   if (isHidden) {
     // Expand
     oauthSection.classList.remove('hidden');
@@ -156,10 +156,10 @@ function escapeJsString(str) {
 function getCsrfToken() {
   const metaTag = document.querySelector('meta[name="csrf-token"]');
   if (metaTag) return metaTag.getAttribute('content');
-  
+
   const hiddenInput = document.querySelector('input[name="_csrf"]');
   if (hiddenInput) return hiddenInput.value;
-  
+
   return '';
 }
 
@@ -197,7 +197,7 @@ function showToast(message, type = 'success') {
   toast.id = 'globalAppToast';
   // Murni di tengah layar (top-1/2 left-1/2), ramping dan tidak memanjang (w-[260px] sm:w-[290px])
   toast.className = 'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[99999] pointer-events-none transition-all duration-250 ease-out transform scale-90 opacity-0 w-[260px] sm:w-[290px] max-w-[85vw]';
-  
+
   toast.innerHTML = `
     <div style="${glowStyle}" class="backdrop-blur-xl px-5 py-3 sm:px-6 sm:py-3.5 rounded-2xl text-center text-xs sm:text-sm font-semibold tracking-wide leading-snug break-words shadow-2xl">
       ${cleanMessage}
@@ -232,7 +232,7 @@ let broadcastsCache = {
 async function lazyLoadBroadcasts() {
   const loadingContainer = document.getElementById('broadcastsLoadingContainer');
   const broadcastsContainer = document.getElementById('broadcastsContainer');
-  
+
   // Check if we need to lazy load (loading container exists)
   if (!loadingContainer) {
     // If cache was invalidated or expired (empty list expires after 3 seconds)
@@ -265,18 +265,18 @@ async function lazyLoadBroadcasts() {
     }
     return;
   }
-  
+
   console.log('[Performance] Starting lazy load of broadcasts...');
   console.log('[Performance] User agent:', navigator.userAgent);
   console.log('[Performance] Is mobile:', /Mobile|Android|iPhone/i.test(navigator.userAgent));
-  
+
   // Add timeout to prevent infinite loading
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {
     console.error('[Performance] Request timeout after 20 seconds');
     controller.abort();
   }, 20000); // 20 second timeout (increased)
-  
+
   try {
     console.log('[Performance] Fetching broadcasts from API...');
     const response = await fetch('/api/youtube/broadcasts', {
@@ -285,19 +285,19 @@ async function lazyLoadBroadcasts() {
       },
       signal: controller.signal
     });
-    
+
     clearTimeout(timeoutId);
     console.log('[Performance] API response received, status:', response.status);
-    
+
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
-    
+
     const data = await response.json();
     console.log('[Performance] API Response:', data);
     console.log('[Performance] Broadcasts count:', data.broadcasts ? data.broadcasts.length : 0);
     console.log('[Performance] Accounts count:', data.accounts ? data.accounts.length : 0);
-    
+
     // Log sample broadcasts for debugging
     if (data.broadcasts && data.broadcasts.length > 0) {
       console.log('[Performance] Sample broadcasts (first 3):');
@@ -305,7 +305,7 @@ async function lazyLoadBroadcasts() {
         console.log(`  ${i + 1}. ${b.title} - Status: ${b.lifeCycleStatus} - Scheduled: ${b.scheduledStartTime}`);
       });
     }
-    
+
     // CRITICAL: Hide loading and show container FIRST (before any rendering)
     console.log('[Performance] Hiding loading container...');
     if (loadingContainer) {
@@ -317,14 +317,14 @@ async function lazyLoadBroadcasts() {
       broadcastsContainer.style.display = 'block';
       broadcastsContainer.classList.remove('hidden');
     }
-    
+
     if (data.success && data.broadcasts !== undefined) {
       console.log(`[Performance] Loaded ${data.broadcasts.length} broadcasts`);
-      
+
       // Update cache
       broadcastsCache.data = data.broadcasts;
       broadcastsCache.timestamp = Date.now();
-      
+
       // Then render broadcasts
       if (data.broadcasts.length > 0) {
         console.log('[Performance] Rendering broadcasts...');
@@ -344,7 +344,7 @@ async function lazyLoadBroadcasts() {
     console.error('[Performance] Error name:', error.name);
     console.error('[Performance] Error message:', error.message);
     console.error('[Performance] Error stack:', error.stack);
-    
+
     // CRITICAL: Always hide loading and show container on error
     console.log('[Performance] Error occurred, hiding loading container...');
     if (loadingContainer) {
@@ -356,7 +356,7 @@ async function lazyLoadBroadcasts() {
       broadcastsContainer.style.display = 'block';
       broadcastsContainer.classList.remove('hidden');
     }
-    
+
     if (error.name === 'AbortError') {
       console.error('[Performance] Request timeout - taking too long to load broadcasts');
       showTimeoutError();
@@ -370,7 +370,7 @@ async function lazyLoadBroadcasts() {
 function showErrorState(errorMessage) {
   const container = document.getElementById('broadcastsContainer');
   if (!container) return;
-  
+
   container.innerHTML = `
     <div class="bg-gray-800 rounded-lg p-10 text-center border-2 border-red-500/30">
       <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
@@ -390,7 +390,7 @@ function showErrorState(errorMessage) {
 function showTimeoutError() {
   const container = document.getElementById('broadcastsContainer');
   if (!container) return;
-  
+
   container.innerHTML = `
     <div class="bg-gray-800 rounded-lg p-10 text-center border-2 border-yellow-500/30">
       <div class="w-16 h-16 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -411,7 +411,7 @@ function showTimeoutError() {
 function renderEmptyState(accountErrors) {
   const container = document.getElementById('broadcastsContainer');
   if (!container) return;
-  
+
   let errorBanner = '';
   if (accountErrors && accountErrors.length > 0) {
     const expiredAccounts = accountErrors.filter(e => e.isTokenExpired || e.error === 'TOKEN_EXPIRED');
@@ -559,13 +559,13 @@ function renderBroadcastsGrouped(broadcasts, accounts, accountErrors) {
   updateNextScheduleChip(broadcasts);
   console.log('[renderBroadcastsGrouped] Accounts:', accounts);
   console.log('[renderBroadcastsGrouped] Sample broadcast:', broadcasts[0]);
-  
+
   const container = document.getElementById('broadcastsContainer');
   if (!container) {
     console.error('[renderBroadcastsGrouped] Container not found!');
     return;
   }
-  
+
   // Create account map for fallback
   const accountMap = {};
   if (accounts && accounts.length > 0) {
@@ -574,7 +574,7 @@ function renderBroadcastsGrouped(broadcasts, accounts, accountErrors) {
     });
   }
   console.log('[renderBroadcastsGrouped] Account map:', accountMap);
-  
+
   // Group broadcasts by channel with strict broadcast ID deduplication
   const seenBroadcastIds = new Set();
   const groupedBroadcasts = {};
@@ -592,16 +592,16 @@ function renderBroadcastsGrouped(broadcasts, accounts, accountErrors) {
       }
       seenBroadcastIds.add(bId);
     }
-    
+
     // PRIORITY: Use channelName from broadcast first, then fallback to accountMap
     let channelName = broadcast.channelName || accountMap[broadcast.accountId];
-    
+
     // If still no channel name, use a descriptive fallback
     if (!channelName) {
       channelName = `YouTube Account #${broadcast.accountId}`;
       console.warn('[renderBroadcastsGrouped] No channel name found for broadcast:', broadcast.id, 'accountId:', broadcast.accountId);
     }
-    
+
     if (!groupedBroadcasts[channelName]) {
       groupedBroadcasts[channelName] = {
         accountId: broadcast.accountId,
@@ -611,7 +611,7 @@ function renderBroadcastsGrouped(broadcasts, accounts, accountErrors) {
     groupedBroadcasts[channelName].broadcasts.push(broadcast);
   });
   console.log('[renderBroadcastsGrouped] Grouped broadcasts:', Object.keys(groupedBroadcasts));
-  
+
   // Render each channel group
   container.innerHTML = '';
 
@@ -640,13 +640,13 @@ function renderBroadcastsGrouped(broadcasts, accounts, accountErrors) {
   }
 
   const channelNames = Object.keys(groupedBroadcasts);
-  
+
   if (channelNames.length === 0) {
     console.warn('[renderBroadcastsGrouped] No channels to render');
     renderEmptyState(accountErrors);
     return;
   }
-  
+
   channelNames.forEach((channelName, channelIndex) => {
     const group = groupedBroadcasts[channelName];
     console.log(`[renderBroadcastsGrouped] Rendering channel ${channelIndex}: ${channelName} with ${group.broadcasts.length} broadcasts`);
@@ -657,7 +657,7 @@ function renderBroadcastsGrouped(broadcasts, accounts, accountErrors) {
       console.error(`[renderBroadcastsGrouped] Error rendering channel ${channelName}:`, error);
     }
   });
-  
+
   console.log('[renderBroadcastsGrouped] Render complete');
 }
 
@@ -666,7 +666,7 @@ function createChannelGroup(channelName, group, channelIndex) {
   try {
     const div = document.createElement('div');
     div.className = 'channel-broadcast-group bg-gray-800 rounded-lg shadow-md overflow-hidden';
-    
+
     const headerHtml = `
       <div class="flex items-center justify-between px-4 py-3 bg-dark-700 cursor-pointer hover:bg-dark-600 transition-colors"
         onclick="toggleBroadcastChannel('${channelIndex}')">
@@ -687,7 +687,7 @@ function createChannelGroup(channelName, group, channelIndex) {
         </div>
       </div>
     `;
-    
+
     const broadcastsHtml = group.broadcasts.map((broadcast, index) => {
       try {
         return createBroadcastRowHtml(broadcast, index);
@@ -696,7 +696,7 @@ function createChannelGroup(channelName, group, channelIndex) {
         return `<div class="p-4 text-red-400">Error rendering broadcast: ${escapeHtml(broadcast.title || 'Unknown')}</div>`;
       }
     }).join('');
-    
+
     // Channel groups are expanded by default so broadcasts are immediately visible
     const isExpanded = true;
     div.innerHTML = `
@@ -705,7 +705,7 @@ function createChannelGroup(channelName, group, channelIndex) {
         ${broadcastsHtml}
       </div>
     `;
-    
+
     return div;
   } catch (error) {
     console.error('[createChannelGroup] Error:', error);
@@ -752,18 +752,18 @@ function createBroadcastRowHtml(broadcast, index) {
       titleFolderId: broadcast.titleFolderId || broadcast.title_folder_id || null,
       thumbnailFolder: broadcast.thumbnailFolder || broadcast.thumbnail_folder || null
     }).replace(/"/g, '&quot;');
-    
-    const privacyClass = 
+
+    const privacyClass =
       broadcast.privacyStatus === 'public' ? 'bg-green-500/20 text-green-400' :
-      broadcast.privacyStatus === 'unlisted' ? 'bg-yellow-500/20 text-yellow-400' :
-      'bg-gray-500/20 text-gray-400';
-    
-    const streamKeyDisplay = broadcast.streamKey ? 
+        broadcast.privacyStatus === 'unlisted' ? 'bg-yellow-500/20 text-yellow-400' :
+          'bg-gray-500/20 text-gray-400';
+
+    const streamKeyDisplay = broadcast.streamKey ?
       broadcast.streamKey.substring(0, 16) + '...' : '-';
-    
+
     const safeTitle = escapeHtml(broadcast.title || 'Untitled');
     const safeTitleJs = escapeJsString(broadcast.title || 'Untitled');
-    
+
     let scheduledTimeStr = '';
     if (broadcast.scheduledStartTime) {
       try {
@@ -779,9 +779,9 @@ function createBroadcastRowHtml(broadcast, index) {
             hour12: false
           }) + ' WIB';
         }
-      } catch (e) {}
+      } catch (e) { }
     }
-    
+
     return `
       <div class="broadcast-list-item broadcast-row hover:bg-dark-700/30 transition-colors" 
         data-broadcast-id="${broadcast.id}" data-account-id="${broadcast.accountId || ''}" data-broadcast="${broadcastData}">
@@ -907,11 +907,11 @@ function createBroadcastRowHtml(broadcast, index) {
 async function refreshBroadcasts(options = {}) {
   const silent = Boolean(options && options.silent);
   const broadcastsContainer = document.getElementById('broadcastsContainer') || document.querySelector('.space-y-4');
-  
+
   if (!broadcastsContainer) {
     return;
   }
-  
+
   // Show loading indicator only when not silent
   let loadingDiv = null;
   if (!silent) {
@@ -924,33 +924,33 @@ async function refreshBroadcasts(options = {}) {
     `;
     document.body.appendChild(loadingDiv);
   }
-  
+
   try {
     // Clear cache
     if (typeof broadcastsCache !== 'undefined' && broadcastsCache) {
       broadcastsCache.data = null;
       broadcastsCache.timestamp = null;
     }
-    
+
     const response = await fetch('/api/youtube/broadcasts?force=1', {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.broadcasts !== undefined) {
       // Update cache
       if (typeof broadcastsCache !== 'undefined' && broadcastsCache) {
         broadcastsCache.data = data.broadcasts;
         broadcastsCache.timestamp = Date.now();
       }
-      
+
       if (!silent) {
         showToast(`Refreshed ${data.broadcasts.length} broadcasts`);
       }
-      
+
       // Ensure loading skeleton container is removed
       const loadingContainer = document.getElementById('broadcastsLoadingContainer');
       if (loadingContainer) {
@@ -1008,7 +1008,7 @@ if (typeof window !== 'undefined' && !window._broadcastsAutoSyncInitialized) {
 function toggleBroadcastChannel(channelIndex) {
   const broadcastsDiv = document.getElementById(`channelBroadcasts_${channelIndex}`);
   const chevron = document.getElementById(`channelChevron_${channelIndex}`);
-  
+
   if (broadcastsDiv && chevron) {
     if (broadcastsDiv.style.display === 'none') {
       // EXPAND
@@ -1038,12 +1038,12 @@ function toggleChannelSelectAll(checkbox, accountId) {
 function syncCheckboxes(checkbox) {
   const broadcastId = checkbox.getAttribute('data-broadcast-id');
   const accountId = checkbox.getAttribute('data-account-id');
-  
+
   // Find all checkboxes with same broadcast ID and account ID
   const allCheckboxes = document.querySelectorAll(
     `.broadcast-checkbox[data-broadcast-id="${broadcastId}"][data-account-id="${accountId}"]`
   );
-  
+
   // Sync all checkboxes
   allCheckboxes.forEach(cb => {
     cb.checked = checkbox.checked;
@@ -1053,31 +1053,31 @@ function syncCheckboxes(checkbox) {
 // Toggle select all / uncheck all broadcasts
 function toggleSelectAllBroadcasts(checkbox) {
   const masterCb = checkbox || document.getElementById('selectAllBroadcasts');
-  
+
   // Count currently checked unique broadcasts
   const checkedBoxes = document.querySelectorAll('.broadcast-checkbox:checked');
-  
+
   // If ANY broadcast is checked -> UNCHECK ALL (targetState = false)
   // If NO broadcast is checked -> CHECK ALL (targetState = true)
   const targetState = (checkedBoxes.length === 0);
-  
+
   // Set all broadcast checkboxes (both desktop and mobile)
   const allBroadcastCheckboxes = document.querySelectorAll('.broadcast-checkbox');
   allBroadcastCheckboxes.forEach(cb => {
     cb.checked = targetState;
   });
-  
+
   // Set all channel header select-all checkboxes
   const allChannelCheckboxes = document.querySelectorAll('.channel-select-all');
   allChannelCheckboxes.forEach(cb => {
     cb.checked = targetState;
   });
-  
+
   if (masterCb) {
     masterCb.checked = targetState;
     masterCb.indeterminate = false;
   }
-  
+
   updateSelectionCount();
 }
 window.toggleSelectAllBroadcasts = toggleSelectAllBroadcasts;
@@ -1095,10 +1095,10 @@ function updateSelectionCount() {
       try {
         const d = JSON.parse(cb.dataset.broadcast);
         if (d && d.id) selectedIds.add(String(d.id));
-      } catch (e) {}
+      } catch (e) { }
     }
   });
-  
+
   const allBoxes = document.querySelectorAll('.broadcast-checkbox');
   const allIds = new Set();
   allBoxes.forEach(cb => {
@@ -1109,16 +1109,16 @@ function updateSelectionCount() {
       try {
         const d = JSON.parse(cb.dataset.broadcast);
         if (d && d.id) allIds.add(String(d.id));
-      } catch (e) {}
+      } catch (e) { }
     }
   });
-  
+
   const count = selectedIds.size;
   const total = allIds.size;
-  
+
   const selectionActions = document.getElementById('selectionActions');
   const selectedCount = document.getElementById('selectedCount');
-  
+
   if (count > 0) {
     if (selectionActions) {
       selectionActions.classList.remove('hidden');
@@ -1131,7 +1131,7 @@ function updateSelectionCount() {
       selectionActions.classList.remove('flex');
     }
   }
-  
+
   // Sync master checkbox state (checked / unchecked / indeterminate)
   const masterCb = document.getElementById('selectAllBroadcasts');
   if (masterCb) {
@@ -1155,19 +1155,19 @@ function clearSelection() {
   checkboxes.forEach(cb => {
     cb.checked = false;
   });
-  
+
   // Also clear channel select all checkboxes
   const channelCheckboxes = document.querySelectorAll('.channel-select-all');
   channelCheckboxes.forEach(cb => {
     cb.checked = false;
   });
-  
+
   const selectAllCheckbox = document.getElementById('selectAllBroadcasts');
   if (selectAllCheckbox) {
     selectAllCheckbox.checked = false;
     selectAllCheckbox.indeterminate = false;
   }
-  
+
   updateSelectionCount();
 }
 window.clearSelection = clearSelection;
@@ -1181,9 +1181,9 @@ function renderBroadcasts(broadcasts) {
   const container = document.getElementById('broadcastsContainer');
   updateNextScheduleChip(broadcasts);
   if (!container) return;
-  
+
   container.innerHTML = '';
-  
+
   broadcasts.forEach(broadcast => {
     if (!broadcast) return;
     const lifeStatus = String(broadcast.lifeCycleStatus || broadcast.lifecycle_status || broadcast.status || '').toLowerCase();
@@ -1229,8 +1229,8 @@ function createBroadcastCard(broadcast) {
       scheduledStartTime: broadcast.scheduledStartTime || null
     }).replace(/"/g, '&quot;');
     div.setAttribute('data-broadcast', broadcastData);
-  } catch (e) {}
-  
+  } catch (e) { }
+
   const scheduledDate = new Date(broadcast.scheduledStartTime);
   const formattedDate = !isNaN(scheduledDate.getTime()) ? (scheduledDate.toLocaleString('id-ID', {
     timeZone: 'Asia/Jakarta',
@@ -1241,10 +1241,10 @@ function createBroadcastCard(broadcast) {
     minute: '2-digit',
     hour12: false
   }) + ' WIB') : '--';
-  
+
   const statusBadge = getStatusBadge(broadcast.lifeCycleStatus || broadcast.status);
   const privacyBadge = getPrivacyBadge(broadcast.privacyStatus);
-  
+
   div.innerHTML = `
     <div class="flex items-start gap-3">
       <input type="checkbox" class="broadcast-checkbox mt-1" value="${broadcast.id}" data-account-id="${broadcast.accountId}">
@@ -1295,7 +1295,7 @@ function createBroadcastCard(broadcast) {
       </div>
     </div>
   `;
-  
+
   return div;
 }
 
@@ -1308,9 +1308,9 @@ function getStatusBadge(status) {
     'complete': { color: 'gray', icon: 'ti-check-circle', text: 'Complete' },
     'testing': { color: 'yellow', icon: 'ti-flask', text: 'Testing' }
   };
-  
+
   const badge = statusMap[status] || { color: 'gray', icon: 'ti-circle', text: status || 'Unknown' };
-  
+
   return `<span class="px-2 py-0.5 bg-${badge.color}-500/20 text-${badge.color}-400 text-xs rounded-full font-medium flex items-center gap-1 border border-${badge.color}-500/30">
     <i class="ti ${badge.icon} text-xs"></i>
     ${badge.text}
@@ -1324,9 +1324,9 @@ function getPrivacyBadge(privacy) {
     'unlisted': { color: 'yellow', icon: 'ti-link', text: 'Unlisted' },
     'private': { color: 'red', icon: 'ti-lock', text: 'Private' }
   };
-  
+
   const badge = privacyMap[privacy] || { color: 'gray', icon: 'ti-eye-off', text: privacy };
-  
+
   return `<span class="px-2 py-0.5 bg-${badge.color}-500/20 text-${badge.color}-400 text-xs rounded-full font-medium flex items-center gap-1">
     <i class="ti ${badge.icon} text-xs"></i>
     ${badge.text}
@@ -1337,15 +1337,15 @@ function getPrivacyBadge(privacy) {
 document.addEventListener('DOMContentLoaded', () => {
   // Check OAuth result from redirect
   checkOAuthResult();
-  
+
   // PERFORMANCE OPTIMIZATION: Only restore account selection, don't fetch data
   // Data will be fetched lazily when modals are opened
   const accountId = restorePreferredAccount('accountSelect');
   const templateAccountId = restorePreferredAccount('templateAccountSelect');
-  
+
   console.log('[Performance] Page loaded - account selections restored without API calls');
   console.log('[Performance] Streams and defaults will be fetched when create modal opens');
-  
+
   // Lazy load broadcasts after a short delay to let page render first
   setTimeout(() => {
     lazyLoadBroadcasts();
@@ -1364,19 +1364,19 @@ const credentialsForm = document.getElementById('credentialsForm');
 if (credentialsForm) {
   credentialsForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const connectBtn = document.getElementById('connectBtn');
     const originalText = connectBtn.innerHTML;
     connectBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Connecting...';
     connectBtn.disabled = true;
-    
+
     try {
       const formData = {
         clientId: document.getElementById('clientId').value,
         clientSecret: document.getElementById('clientSecret').value,
         refreshToken: document.getElementById('refreshToken').value
       };
-      
+
       const response = await fetch('/api/youtube/credentials', {
         method: 'POST',
         headers: {
@@ -1385,9 +1385,9 @@ if (credentialsForm) {
         },
         body: JSON.stringify(formData)
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         showToast('YouTube account connected successfully!');
         setTimeout(() => window.location.reload(), 1000);
@@ -1409,7 +1409,7 @@ async function disconnectAccount(accountId, channelName) {
   if (!confirm(`Are you sure you want to disconnect "${channelName}"?`)) {
     return;
   }
-  
+
   try {
     const response = await fetch(`/api/youtube/credentials/${accountId}`, {
       method: 'DELETE',
@@ -1417,9 +1417,9 @@ async function disconnectAccount(accountId, channelName) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('YouTube account disconnected');
       setTimeout(() => window.location.reload(), 1000);
@@ -1472,9 +1472,9 @@ async function setPrimaryAccount(accountId) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Channel utama berhasil diatur & disinkronkan!', 'success');
       if (typeof broadcastsCache !== 'undefined' && broadcastsCache) {
@@ -1496,7 +1496,7 @@ async function disconnectYouTube() {
   if (!confirm('Are you sure you want to disconnect your YouTube account?')) {
     return;
   }
-  
+
   try {
     const response = await fetch('/api/youtube/credentials', {
       method: 'DELETE',
@@ -1504,9 +1504,9 @@ async function disconnectYouTube() {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('YouTube account disconnected');
       setTimeout(() => window.location.reload(), 1000);
@@ -1616,16 +1616,16 @@ function closeAddAccountModal() {
 async function startOAuthFlow() {
   const clientId = document.getElementById('clientId').value.trim();
   const clientSecret = document.getElementById('clientSecret').value.trim();
-  
+
   if (!clientId || !clientSecret) {
     showToast('Please enter Client ID and Client Secret first', 'error');
     return;
   }
-  
+
   // Auto-save credentials to sessionStorage before OAuth redirect
   sessionStorage.setItem('youtube_client_id', clientId);
   sessionStorage.setItem('youtube_client_secret', clientSecret);
-  
+
   await initiateOAuth(clientId, clientSecret);
 }
 
@@ -1636,16 +1636,16 @@ async function startOAuthFlow() {
 async function startOAuthFlowFromModal() {
   const clientId = document.getElementById('newClientId').value.trim();
   const clientSecret = document.getElementById('newClientSecret').value.trim();
-  
+
   if (!clientId || !clientSecret) {
     showToast('Please enter Client ID and Client Secret first', 'error');
     return;
   }
-  
+
   // Auto-save credentials to sessionStorage before OAuth redirect
   sessionStorage.setItem('youtube_client_id', clientId);
   sessionStorage.setItem('youtube_client_secret', clientSecret);
-  
+
   await initiateOAuth(clientId, clientSecret);
 }
 
@@ -1656,12 +1656,12 @@ async function reconnectOAuth() {
   const credentialId = document.getElementById('editAccountId').value;
   const clientId = document.getElementById('editClientId').value.trim();
   const clientSecret = document.getElementById('editClientSecret').value.trim();
-  
+
   if (!clientId || !clientSecret) {
     showToast('Client ID dan Client Secret harus diisi', 'error');
     return;
   }
-  
+
   await initiateOAuth(clientId, clientSecret, credentialId);
 }
 
@@ -1671,12 +1671,12 @@ async function reconnectOAuth() {
 async function initiateOAuth(clientId, clientSecret, credentialId = null) {
   try {
     showToast('Redirecting to Google...', 'info');
-    
+
     const body = { clientId, clientSecret };
     if (credentialId) {
       body.credentialId = credentialId;
     }
-    
+
     const response = await fetch('/api/youtube/oauth/authorize', {
       method: 'POST',
       headers: {
@@ -1685,9 +1685,9 @@ async function initiateOAuth(clientId, clientSecret, credentialId = null) {
       },
       body: JSON.stringify(body)
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.authUrl) {
       // Redirect to Google OAuth consent screen
       window.location.href = data.authUrl;
@@ -1705,24 +1705,24 @@ async function initiateOAuth(clientId, clientSecret, credentialId = null) {
  */
 function checkOAuthResult() {
   const params = new URLSearchParams(window.location.search);
-  
+
   if (params.get('oauth_success') === '1') {
     const channel = params.get('channel') || 'YouTube';
     showToast(`✅ Successfully connected: ${channel}`, 'success');
     // Clean URL
     window.history.replaceState({}, '', window.location.pathname);
   }
-  
+
   if (params.get('oauth_error')) {
     const error = params.get('oauth_error');
     let message = 'OAuth connection failed';
-    
+
     if (error === 'access_denied') message = 'You denied access. Please try again.';
     else if (error === 'invalid_state') message = 'Session expired. Please try again.';
     else if (error === 'session_expired') message = 'Session expired. Please login again.';
     else if (error === 'no_code') message = 'No authorization code received.';
     else message = decodeURIComponent(error);
-    
+
     showToast(`❌ ${message}`, 'error');
     // Clean URL
     window.history.replaceState({}, '', window.location.pathname);
@@ -1733,25 +1733,25 @@ function checkOAuthResult() {
 async function reconnectAccountOAuth(accountId, channelName) {
   try {
     showToast(`Reconnecting ${channelName}...`, 'info');
-    
+
     // Fetch current credentials for this account
     const response = await fetch(`/api/youtube/credentials/${accountId}`, {
       headers: { 'X-CSRF-Token': getCsrfToken() }
     });
     const data = await response.json();
-    
+
     if (!data.success || !data.account) {
       showToast('Failed to load account details', 'error');
       return;
     }
-    
+
     const { clientId, clientSecret } = data.account;
-    
+
     if (!clientId || !clientSecret) {
       showToast('Client ID or Secret missing. Please edit the account first.', 'error');
       return;
     }
-    
+
     // Start OAuth with credentialId to update existing account
     await initiateOAuth(clientId, clientSecret, accountId);
   } catch (error) {
@@ -1821,7 +1821,7 @@ async function updateEditModalTokenStatus(accountId) {
         switch (account.tokenStatus) {
           case 'active':
             tokenDot.className = 'w-2 h-2 rounded-full bg-green-400';
-            const lastRefresh = account.lastRefreshedAt 
+            const lastRefresh = account.lastRefreshedAt
               ? new Date(account.lastRefreshedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
               : '';
             tokenLabel.textContent = `Token active${lastRefresh ? ' • Last: ' + lastRefresh : ''}`;
@@ -1918,19 +1918,19 @@ const addAccountForm = document.getElementById('addAccountForm');
 if (addAccountForm) {
   addAccountForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const addBtn = document.getElementById('addAccountBtn');
     const originalText = addBtn.innerHTML;
     addBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Adding...';
     addBtn.disabled = true;
-    
+
     try {
       const formData = {
         clientId: document.getElementById('newClientId').value,
         clientSecret: document.getElementById('newClientSecret').value,
         refreshToken: document.getElementById('newRefreshToken').value
       };
-      
+
       const response = await fetch('/api/youtube/credentials', {
         method: 'POST',
         headers: {
@@ -1939,9 +1939,9 @@ if (addAccountForm) {
         },
         body: JSON.stringify(formData)
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         const reconnectSelect = document.getElementById('reconnectTargetSelect');
         const selectedIndex = reconnectSelect ? reconnectSelect.value : '';
@@ -1999,47 +1999,47 @@ async function fetchStreams(accountId = null) {
   const select = document.getElementById('streamKeySelect');
   const loading = document.getElementById('streamKeyLoading');
   const indicator = document.getElementById('streamKeyAutoFillIndicator');
-  
+
   if (!select) return;
-  
+
   if (loading) loading.classList.remove('hidden');
   if (indicator) indicator.classList.add('hidden');
-  
+
   try {
     let url = '/api/youtube/streams';
     if (accountId) {
       url += `?accountId=${accountId}`;
     }
-    
+
     console.log('[fetchStreams] Fetching from:', url);
-    
+
     const response = await fetch(url, {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
     console.log('[fetchStreams] Response:', data);
-    
+
     // Clear existing options except first
     select.innerHTML = '<option value="">🔑 Create new stream key</option>';
-    
+
     if (data.success && data.streams && data.streams.length > 0) {
       streamFetchState = { tokenExpired: false, accountId };
       console.log('[fetchStreams] Found', data.streams.length, 'stream keys');
-      
+
       // Add separator for better UX
       const separator = document.createElement('option');
       separator.disabled = true;
       separator.textContent = '─────────────────────────────';
       select.appendChild(separator);
-      
+
       const reuse = document.createElement('option');
       reuse.disabled = true;
       reuse.textContent = '📋 Reuse Existing Stream Keys:';
       select.appendChild(reuse);
-      
+
       data.streams.forEach((stream, index) => {
         const option = document.createElement('option');
         option.value = stream.id;
@@ -2056,13 +2056,13 @@ async function fetchStreams(accountId = null) {
           onStreamKeyChange(select.value);
         }
       }
-      
+
       // Show success indicator
       if (indicator) {
         indicator.classList.remove('hidden');
         setTimeout(() => indicator.classList.add('hidden'), 3000);
       }
-      
+
       // Show toast for better feedback
       showToast(`✓ Loaded ${data.streams.length} stream key${data.streams.length > 1 ? 's' : ''} from your channel`, 'success');
     } else {
@@ -2118,7 +2118,7 @@ function restorePreferredAccount(selectId) {
 function onAccountChange(accountId, force = true) {
   if (accountId) {
     savePreferredAccount('accountSelect', accountId);
-    
+
     // Clear skipDefaults if user explicitly selected/changed account
     const form = document.getElementById('createBroadcastForm');
     if (force && form && !form.dataset.editingStreamId) {
@@ -2141,7 +2141,7 @@ function onAccountChange(accountId, force = true) {
     if (streamKeySelect) {
       streamKeySelect.innerHTML = '<option value="">⏳ Loading stream keys...</option>';
     }
-    
+
     // Fetch data in parallel
     fetchStreams(accountId);
     fetchChannelDefaults(accountId, force);
@@ -2152,9 +2152,9 @@ window.onAccountChange = onAccountChange;
 // Handle stream key change - auto-select bound folder if exists
 async function onStreamKeyChange(streamKeyId) {
   const mappingInput = document.getElementById('streamKeyFolderMapping');
-  
+
   if (!streamKeyId) return;
-  
+
   // First check form mapping
   let boundFolder = undefined;
   if (mappingInput) {
@@ -2167,12 +2167,12 @@ async function onStreamKeyChange(streamKeyId) {
       // Ignore parse error
     }
   }
-  
+
   // If not found in form, check server database
   if (boundFolder === undefined) {
     boundFolder = await getStreamKeyFolderMappingFromServer(streamKeyId);
   }
-  
+
   // If found, auto-select the bound folder
   if (boundFolder !== undefined) {
     console.log(`[onStreamKeyChange] Stream key ${streamKeyId} bound to folder: ${boundFolder || 'root'}`);
@@ -2192,19 +2192,19 @@ if (typeof window !== 'undefined') {
 async function fetchThumbnailFolders() {
   const folderList = document.getElementById('thumbnailFolderList');
   if (!folderList) return;
-  
+
   try {
     const response = await fetch('/api/thumbnail-folders', {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.folders) {
       folderList.innerHTML = '';
-      
+
       if (data.folders.length === 0) {
         folderList.innerHTML = `
           <div class="col-span-full py-2.5 px-3 text-center text-xs text-gray-400 bg-dark-750/50 rounded-lg border border-dashed border-gray-700/60 flex items-center justify-center gap-1.5">
@@ -2214,15 +2214,14 @@ async function fetchThumbnailFolders() {
         `;
         return;
       }
-      
+
       data.folders.forEach(folder => {
         const isCurrent = currentThumbnailFolder === folder.name;
         const div = document.createElement('div');
-        div.className = `folder-item flex items-center justify-between gap-2 py-2 px-2.5 text-xs sm:text-sm cursor-pointer transition-all rounded-lg border min-w-0 select-none ${
-          isCurrent 
-            ? 'bg-primary/20 text-primary border-primary/40 font-semibold shadow-xs' 
-            : 'bg-dark-700/40 hover:bg-dark-700/80 text-gray-200 border-gray-700/60 hover:border-gray-600 hover:text-white'
-        }`;
+        div.className = `folder-item flex items-center justify-between gap-2 py-2 px-2.5 text-xs sm:text-sm cursor-pointer transition-all rounded-lg border min-w-0 select-none ${isCurrent
+          ? 'bg-primary/20 text-primary border-primary/40 font-semibold shadow-xs'
+          : 'bg-dark-700/40 hover:bg-dark-700/80 text-gray-200 border-gray-700/60 hover:border-gray-600 hover:text-white'
+          }`;
         div.dataset.folder = folder.name;
         div.onclick = () => openThumbnailFolder(folder.name);
         div.innerHTML = `
@@ -2254,19 +2253,19 @@ function openThumbnailFolder(folderName) {
   if (typeof window !== 'undefined') {
     window.currentThumbnailFolder = folderName;
   }
-  
+
   // Update hidden input
   const folderInput = document.getElementById('currentThumbnailFolder');
   if (folderInput) {
     folderInput.value = folderName || '';
   }
-  
+
   // Update folder indicator
   const indicator = document.getElementById('currentFolderIndicator');
   const folderNameEl = document.getElementById('currentFolderName');
   const rootBtn = document.getElementById('thumbnailRootBtn');
   const editFolderBtn = document.getElementById('editThumbnailFolderBtn');
-  
+
   if (folderName) {
     if (indicator) indicator.classList.remove('hidden');
     if (folderNameEl) {
@@ -2286,7 +2285,7 @@ function openThumbnailFolder(folderName) {
       rootBtn.classList.remove('bg-dark-600', 'text-gray-300');
     }
   }
-  
+
   // Update folder items
   document.querySelectorAll('.folder-item').forEach(item => {
     const itemFolder = item.dataset.folder || item.querySelector('span.truncate')?.textContent;
@@ -2316,10 +2315,10 @@ function openThumbnailFolder(folderName) {
       }
     }
   });
-  
+
   // Auto-bind folder to stream key (automatic binding)
   autoBindFolderToStreamKey(folderName);
-  
+
   // Fetch thumbnails for this folder
   fetchThumbnails(folderName);
 }
@@ -2328,15 +2327,15 @@ function openThumbnailFolder(folderName) {
 function autoBindFolderToStreamKey(folderName) {
   const streamKeySelect = document.getElementById('streamKeySelect');
   const mappingInput = document.getElementById('streamKeyFolderMapping');
-  
+
   console.log('[autoBindFolderToStreamKey] Called with folder:', folderName);
   console.log('[autoBindFolderToStreamKey] Stream key select:', streamKeySelect?.value);
-  
+
   if (!streamKeySelect || !mappingInput || !streamKeySelect.value) {
     console.log('[autoBindFolderToStreamKey] Skipped - no stream key selected');
     return;
   }
-  
+
   // Create or update mapping
   let mapping = {};
   try {
@@ -2344,13 +2343,13 @@ function autoBindFolderToStreamKey(folderName) {
   } catch (e) {
     mapping = {};
   }
-  
+
   // Map current stream key to current folder (empty string for root)
   mapping[streamKeySelect.value] = folderName || '';
   mappingInput.value = JSON.stringify(mapping);
-  
+
   console.log('[autoBindFolderToStreamKey] Saving mapping:', streamKeySelect.value, '->', folderName || 'root');
-  
+
   // Save to database for persistence across sessions
   saveStreamKeyFolderMappingToServer(streamKeySelect.value, folderName || '');
 }
@@ -2366,7 +2365,7 @@ async function saveStreamKeyFolderMappingToServer(streamKeyId, folderName) {
       },
       body: JSON.stringify({ streamKeyId, folderName })
     });
-    
+
     const data = await response.json();
     if (data.success) {
       console.log(`[Server] Saved mapping: ${streamKeyId} -> ${folderName || 'root'}`);
@@ -2386,7 +2385,7 @@ async function getStreamKeyFolderMappingFromServer(streamKeyId) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
     if (data.success && data.found) {
       return data.folderName;
@@ -2406,7 +2405,7 @@ async function getStreamKeyThumbnailIndexFromServer(streamKeyId) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
     if (data.success && data.found) {
       return {
@@ -2430,7 +2429,7 @@ async function getGlobalThumbnailIndexFromServer(folderName) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
     if (data.success && data.found) {
       return {
@@ -2456,7 +2455,7 @@ async function incrementStreamKeyThumbnailIndex(streamKeyId, totalThumbnails = n
       },
       body: JSON.stringify({ totalThumbnails })
     });
-    
+
     const data = await response.json();
     if (data.success) {
       console.log(`[incrementStreamKeyThumbnailIndex] Incremented: ${streamKeyId} ${data.previousIndex} -> ${data.thumbnailIndex}`);
@@ -2481,13 +2480,13 @@ async function getBroadcastSettingsFromServer(broadcastId, accountId = null) {
     if (accountId) {
       url += `?accountId=${accountId}`;
     }
-    
+
     const response = await fetch(url, {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
     if (data.success && data.found) {
       return data.settings;
@@ -2565,26 +2564,26 @@ function isThumbnailManagerOpen() {
 
 async function submitAddThumbnailFolder(event) {
   event.preventDefault();
-  
+
   const folderName = document.getElementById('newThumbnailFolderName').value.trim();
   if (!folderName) {
     showToast('Masukkan nama folder', 'error');
     return;
   }
-  
+
   const csrfToken = getCsrfToken();
   console.log('[ADD FOLDER] CSRF Token:', csrfToken ? 'present (' + csrfToken.substring(0, 10) + '...)' : 'MISSING');
-  
+
   if (!csrfToken) {
     showToast('Sesi expired. Silakan refresh halaman.', 'error');
     return;
   }
-  
+
   const btn = document.getElementById('addThumbnailFolderBtn2');
   const originalText = btn.innerHTML;
   btn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Membuat...';
   btn.disabled = true;
-  
+
   try {
     console.log('[ADD FOLDER] Creating folder:', folderName);
     const response = await fetch('/api/thumbnail-folders', {
@@ -2595,9 +2594,9 @@ async function submitAddThumbnailFolder(event) {
       },
       body: JSON.stringify({ name: folderName })
     });
-    
+
     console.log('[ADD FOLDER] Response status:', response.status);
-    
+
     // Check if response is JSON
     const contentType = response.headers.get('content-type');
     if (!contentType || !contentType.includes('application/json')) {
@@ -2607,17 +2606,17 @@ async function submitAddThumbnailFolder(event) {
       showToast('Server error. Silakan refresh halaman.', 'error');
       return;
     }
-    
+
     const data = await response.json();
     console.log('[ADD FOLDER] Response:', data);
-    
+
     if (data.success) {
       showToast('Folder berhasil dibuat: ' + data.folder.name, 'success');
       closeAddThumbnailFolderModal();
-      
+
       // REALTIME: re-render all folder lists from the server (source of truth)
       await refreshThumbnailFolderLists();
-      
+
       // Open the newly created folder in whichever view is active
       if (isThumbnailManagerOpen()) {
         openThumbnailFolderInManager(data.folder.name);
@@ -2639,42 +2638,42 @@ async function submitAddThumbnailFolder(event) {
 // REALTIME: Add newly created folder to manager UI
 function addFolderToManagerRealtime(folderName, count = 0) {
   console.log('[ADD FOLDER REALTIME] Adding folder:', folderName);
-  
+
   const folderList = document.getElementById('thumbnailManagerFolderList');
   const emptyState = document.getElementById('thumbnailManagerFolderEmpty');
-  
+
   if (!folderList) {
     console.error('[ADD FOLDER REALTIME] Folder list not found');
     return;
   }
-  
+
   // Hide empty state if visible
   if (emptyState && !emptyState.classList.contains('hidden')) {
     console.log('[ADD FOLDER REALTIME] Hiding empty state');
     emptyState.classList.add('hidden');
   }
-  
+
   // Show folder list
   if (folderList.classList.contains('hidden')) {
     console.log('[ADD FOLDER REALTIME] Showing folder list');
     folderList.classList.remove('hidden');
   }
-  
+
   // Create folder item
   const div = document.createElement('button');
   div.type = 'button';
   div.className = 'w-full folder-item-manager flex items-center justify-between gap-2 px-3 py-2.5 md:py-2 text-sm rounded-lg transition-colors hover:bg-dark-600 bg-primary/20 text-primary border border-primary/30';
   div.onclick = () => openThumbnailFolderInManager(folderName);
-  
+
   // Create action buttons
   const actionsDiv = document.createElement('div');
   actionsDiv.className = 'flex items-center gap-1.5 md:gap-1 shrink-0';
-  
+
   // Count badge
   const countBadge = document.createElement('span');
   countBadge.className = 'text-xs bg-dark-600 px-2 py-0.5 rounded-full';
   countBadge.textContent = count;
-  
+
   // Rename button
   const renameBtn = document.createElement('button');
   renameBtn.type = 'button';
@@ -2686,7 +2685,7 @@ function addFolderToManagerRealtime(folderName, count = 0) {
     e.preventDefault();
     openRenameFolderModalManager(folderName);
   };
-  
+
   // Delete button
   const deleteBtn = document.createElement('button');
   deleteBtn.type = 'button';
@@ -2698,11 +2697,11 @@ function addFolderToManagerRealtime(folderName, count = 0) {
     e.preventDefault();
     deleteThumbnailFolderManager(folderName);
   };
-  
+
   actionsDiv.appendChild(countBadge);
   actionsDiv.appendChild(renameBtn);
   actionsDiv.appendChild(deleteBtn);
-  
+
   div.innerHTML = `
     <div class="flex items-center gap-2 flex-1 min-w-0">
       <i class="ti ti-folder text-gray-400 shrink-0 text-base"></i>
@@ -2710,20 +2709,20 @@ function addFolderToManagerRealtime(folderName, count = 0) {
     </div>
   `;
   div.appendChild(actionsDiv);
-  
+
   // Animate in with slide from top
   div.style.opacity = '0';
   div.style.transform = 'translateY(-10px)';
   div.style.transition = 'all 0.3s ease';
-  
+
   folderList.appendChild(div);
-  
+
   // Trigger animation
   setTimeout(() => {
     div.style.opacity = '1';
     div.style.transform = 'translateY(0)';
   }, 10);
-  
+
   // Auto-open the new folder
   setTimeout(() => {
     console.log('[ADD FOLDER REALTIME] Auto-opening new folder');
@@ -2737,15 +2736,15 @@ function closeCreateFolderModal() {
 
 async function submitCreateFolder(event) {
   event.preventDefault();
-  
+
   const folderName = document.getElementById('newFolderName').value.trim();
   if (!folderName) return;
-  
+
   const btn = document.getElementById('createFolderBtn');
   const originalText = btn.innerHTML;
   btn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Creating...';
   btn.disabled = true;
-  
+
   try {
     const response = await fetch('/api/thumbnail-folders', {
       method: 'POST',
@@ -2755,9 +2754,9 @@ async function submitCreateFolder(event) {
       },
       body: JSON.stringify({ name: folderName })
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Folder created successfully');
       closeCreateFolderModal();
@@ -2783,26 +2782,26 @@ function openRenameFolderModal(folderName) {
   const oldNameDisplay = document.getElementById('renameFolderOldNameDisplay');
   const newNameDisplay = document.getElementById('renameFolderNewNameDisplay');
   const charCount = document.getElementById('renameFolderCharCount');
-  
-  const targetFolder = (typeof folderName === 'string' && folderName.trim()) 
-    ? folderName.trim() 
+
+  const targetFolder = (typeof folderName === 'string' && folderName.trim())
+    ? folderName.trim()
     : (currentThumbnailFolder || (typeof window !== 'undefined' ? window.currentThumbnailFolder : null) || document.getElementById('currentThumbnailFolder')?.value || '');
-  
+
   if (!targetFolder) {
     if (typeof showToast === 'function') showToast('Pilih folder terlebih dahulu untuk diedit', 'warning');
     return;
   }
-  
+
   if (modal && oldNameInput && newNameInput) {
     modal.classList.remove('hidden');
     oldNameInput.value = targetFolder;
     newNameInput.value = targetFolder;
-    
+
     // Update preview displays
     if (oldNameDisplay) oldNameDisplay.textContent = targetFolder;
     if (newNameDisplay) newNameDisplay.textContent = targetFolder;
     if (charCount) charCount.textContent = targetFolder.length;
-    
+
     newNameInput.focus();
     newNameInput.select();
   }
@@ -2820,12 +2819,12 @@ function updateRenameFolderPreview() {
   const newNameInput = document.getElementById('renameFolderNewName');
   const newNameDisplay = document.getElementById('renameFolderNewNameDisplay');
   const charCount = document.getElementById('renameFolderCharCount');
-  
+
   if (newNameInput && newNameDisplay && charCount) {
     const newName = newNameInput.value.trim();
     newNameDisplay.textContent = newName || '-';
     charCount.textContent = newNameInput.value.length;
-    
+
     // Change color if approaching limit
     if (newNameInput.value.length > 40) {
       charCount.classList.add('text-yellow-400');
@@ -2842,20 +2841,20 @@ function updateRenameFolderPreview() {
 
 async function submitRenameFolder(event) {
   event.preventDefault();
-  
+
   const oldName = document.getElementById('renameFolderOldName').value;
   const newName = document.getElementById('renameFolderNewName').value.trim();
-  
+
   if (!newName || newName === oldName) {
     closeRenameFolderModal();
     return;
   }
-  
+
   const btn = document.getElementById('renameFolderBtn');
   const originalText = btn.innerHTML;
   btn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Renaming...';
   btn.disabled = true;
-  
+
   try {
     const response = await fetch(`/api/thumbnail-folders/${encodeURIComponent(oldName)}`, {
       method: 'PUT',
@@ -2865,13 +2864,13 @@ async function submitRenameFolder(event) {
       },
       body: JSON.stringify({ newName })
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Folder renamed successfully', 'success');
       closeRenameFolderModal();
-      
+
       // REALTIME UPDATE in Thumbnail Manager
       const folderItems = document.querySelectorAll('.folder-item-manager');
       folderItems.forEach(item => {
@@ -2886,14 +2885,14 @@ async function submitRenameFolder(event) {
           }, 150);
         }
       });
-      
+
       // Update current folder references
       if (currentThumbnailFolder === oldName) {
         currentThumbnailFolder = data.folder.name;
       }
       if (currentThumbnailFolderManager === oldName) {
         currentThumbnailFolderManager = data.folder.name;
-        
+
         // Update folder info display
         const folderNameEl = document.getElementById('currentFolderNameManager');
         const folderNameMobile = document.getElementById('currentFolderNameMobile');
@@ -2914,7 +2913,7 @@ async function submitRenameFolder(event) {
           }, 150);
         }
       }
-      
+
       // Refresh main gallery if open
       fetchThumbnailFolders();
       if (currentThumbnailFolder === data.folder.name) {
@@ -2937,7 +2936,7 @@ async function deleteThumbnailFolder(folderName) {
   if (!confirm(`Are you sure you want to delete folder "${folderName}" and all its thumbnails?`)) {
     return;
   }
-  
+
   try {
     const response = await fetch(`/api/thumbnail-folders/${encodeURIComponent(folderName)}`, {
       method: 'DELETE',
@@ -2945,17 +2944,17 @@ async function deleteThumbnailFolder(folderName) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Folder deleted successfully');
-      
+
       // Go back to root if current folder was deleted
       if (currentThumbnailFolder === folderName) {
         openThumbnailFolder(null);
       }
-      
+
       // REALTIME: re-render all folder lists from the server (keeps manager + nav in sync)
       await refreshThumbnailFolderLists();
     } else {
@@ -2971,56 +2970,56 @@ async function deleteThumbnailFolder(folderName) {
 async function fetchThumbnails(folder = null) {
   // Use provided folder or current folder
   const targetFolder = folder !== undefined ? folder : currentThumbnailFolder;
-  
+
   const grid = document.getElementById('thumbnailGalleryGrid');
   const loading = document.getElementById('thumbnailGalleryLoading');
   const empty = document.getElementById('thumbnailGalleryEmpty');
   const countEl = document.getElementById('thumbnailCount');
   const uploadBtn = document.getElementById('uploadThumbnailGalleryBtn');
-  
+
   if (!grid) return;
-  
+
   grid.innerHTML = '';
   loading.classList.remove('hidden');
   empty.classList.add('hidden');
-  
+
   // Get GLOBAL thumbnail index for "NEXT" indicator (shared across all stream keys)
   let nextThumbnailIndex = 0;
   const globalIndexData = await getGlobalThumbnailIndexFromServer(targetFolder);
   nextThumbnailIndex = globalIndexData.thumbnailIndex || 0;
   console.log('[fetchThumbnails] GLOBAL thumbnail index for folder "' + (targetFolder || 'root') + '":', nextThumbnailIndex);
-  
+
   try {
     let url = '/api/thumbnails';
     if (targetFolder) {
       url += `?folder=${encodeURIComponent(targetFolder)}`;
     }
-    
+
     const response = await fetch(url, {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Update count display
     if (countEl) {
       countEl.textContent = `(${data.count || 0})`;
     }
-    
+
     // No limit on thumbnails anymore
-    
+
     // Get current thumbnail mode
     const thumbnailMode = document.querySelector('input[name="thumbnailMode"]:checked')?.value || 'sequential';
     const pinnedThumbnailPath = document.getElementById('pinnedThumbnail')?.value || '';
-    
+
     // Get currently selected thumbnail path for "SAVED" indicator (user's manual selection in UI)
     const selectedThumbnailPath = document.getElementById('selectedThumbnailPath')?.value || '';
-    
+
     if (data.success && data.thumbnails && data.thumbnails.length > 0) {
       const totalThumbnails = data.thumbnails.length;
-      
+
       // For rotation mode:
       // - nextThumbnailIndex from DB is the index that WILL BE USED next
       // - So NEXT = nextThumbnailIndex % totalThumbnails
@@ -3029,9 +3028,9 @@ async function fetchThumbnails(folder = null) {
       // Calculate last used index (the one before nextThumbnailIndex)
       // If nextThumbnailIndex is 0, last used was totalThumbnails - 1
       const lastUsedIndex = nextThumbnailIndex > 0 ? (nextThumbnailIndex - 1) % totalThumbnails : -1;
-      
+
       console.log('[fetchThumbnails] Rotation: nextThumbnailIndex=' + nextThumbnailIndex + ', actualNextIndex=' + actualNextIndex + ', lastUsedIndex=' + lastUsedIndex);
-      
+
       data.thumbnails.forEach((thumb, index) => {
         const div = document.createElement('div');
         const isPinned = pinnedThumbnailPath === thumb.path;
@@ -3040,7 +3039,7 @@ async function fetchThumbnails(folder = null) {
         const isLastUsedFromRotation = !selectedThumbnailPath && lastUsedIndex >= 0 && index === lastUsedIndex;
         const isSaved = isManualSelection || isLastUsedFromRotation;
         const isNext = !isPinned && !isSaved && index === actualNextIndex;
-        
+
         div.className = `thumbnail-item w-full aspect-video bg-dark-600 rounded-lg cursor-pointer overflow-hidden border-2 ${isPinned ? 'border-green-500 ring-2 ring-green-500/50' : (isSaved ? 'border-primary ring-2 ring-primary/50' : (isNext ? 'border-yellow-500 ring-2 ring-yellow-500/50' : 'border-transparent'))} hover:border-primary/70 transition-all relative group shadow-sm hover:shadow-md`;
         div.innerHTML = `
           <img src="${thumb.url}" class="w-full h-full object-cover" alt="Thumbnail" loading="lazy">
@@ -3084,46 +3083,46 @@ function pinThumbnail(path, filename) {
   const pinnedInput = document.getElementById('pinnedThumbnail');
   const indicator = document.getElementById('pinnedThumbnailIndicator');
   const nameEl = document.getElementById('pinnedThumbnailName');
-  
+
   // Toggle unpin if already pinned
   if (pinnedInput && pinnedInput.value === path) {
     unpinThumbnail();
     return;
   }
-  
+
   if (pinnedInput) {
     pinnedInput.value = path;
   }
-  
+
   const displayName = filename || (path ? path.split('/').pop() : 'Thumbnail');
   if (indicator && nameEl) {
     indicator.classList.remove('hidden');
     nameEl.textContent = displayName;
   }
-  
+
   // Set thumbnail mode to pinned
   const pinnedRadio = document.querySelector('input[name="thumbnailMode"][value="pinned"]');
   if (pinnedRadio) {
     pinnedRadio.checked = true;
   }
-  
+
   // Synchronize selection input & preview so preview matches pinned thumbnail
   const selectedPathInput = document.getElementById('selectedThumbnailPath');
   if (selectedPathInput) {
     selectedPathInput.value = path;
   }
   window.createSelectedThumbnailPath = path;
-  
+
   const preview = document.getElementById('thumbnailPreview');
   if (preview) {
     preview.innerHTML = `<img src="${path}" class="w-full h-full object-cover">`;
     preview.classList.add('border-primary');
     preview.classList.remove('border-gray-600');
   }
-  
+
   // Refresh gallery to show pin indicator
   fetchThumbnails(currentThumbnailFolder);
-  
+
   showToast(`Thumbnail "${displayName}" di-pin`, 'success');
 }
 
@@ -3131,24 +3130,24 @@ function pinThumbnail(path, filename) {
 function unpinThumbnail() {
   const pinnedInput = document.getElementById('pinnedThumbnail');
   const indicator = document.getElementById('pinnedThumbnailIndicator');
-  
+
   if (pinnedInput) {
     pinnedInput.value = '';
   }
-  
+
   if (indicator) {
     indicator.classList.add('hidden');
   }
-  
+
   // Set thumbnail mode back to sequential
   const sequentialRadio = document.querySelector('input[name="thumbnailMode"][value="sequential"]');
   if (sequentialRadio) {
     sequentialRadio.checked = true;
   }
-  
+
   // Refresh gallery to remove pin indicator
   fetchThumbnails(currentThumbnailFolder);
-  
+
   showToast('Pin thumbnail dihapus', 'info');
 }
 
@@ -3156,7 +3155,7 @@ function unpinThumbnail() {
 function updateThumbnailMode(mode) {
   const pinnedInput = document.getElementById('pinnedThumbnail');
   const indicator = document.getElementById('pinnedThumbnailIndicator');
-  
+
   if (mode === 'sequential') {
     // Clear pinned thumbnail when switching to sequential
     if (pinnedInput && pinnedInput.value) {
@@ -3187,16 +3186,16 @@ function selectGalleryThumbnail(element, url, path) {
     pinThumbnail(path, filename);
     return;
   }
-  
+
   // Get the index from element dataset
   const index = element ? parseInt(element.dataset.index || '0') : 0;
-  
+
   // Store the selected thumbnail index and path for create broadcast
   window.createSelectedThumbnailIndex = index;
   window.createSelectedThumbnailPath = path;
-  
+
   console.log('[selectGalleryThumbnail] Selected thumbnail index:', index, 'path:', path);
-  
+
   // Remove selection from all thumbnails and update labels
   document.querySelectorAll('.thumbnail-item').forEach(item => {
     item.classList.remove('border-primary', 'border-primary/70', 'border-red-500', 'ring-2', 'ring-primary/50');
@@ -3204,16 +3203,16 @@ function selectGalleryThumbnail(element, url, path) {
     if (!item.classList.contains('border-green-500') && !item.classList.contains('border-yellow-500')) {
       item.classList.add('border-transparent');
     }
-    
+
     // Remove SAVED label from all items
     const savedLabel = item.querySelector('.saved-label');
     if (savedLabel) savedLabel.remove();
   });
-  
+
   // Add selection to clicked thumbnail
   element.classList.remove('border-transparent', 'border-yellow-500', 'ring-yellow-500/50');
   element.classList.add('border-primary', 'ring-2', 'ring-primary/50');
-  
+
   // Add SAVED label to selected thumbnail (if not pinned)
   const isPinned = element.classList.contains('border-green-500');
   if (!isPinned) {
@@ -3222,7 +3221,7 @@ function selectGalleryThumbnail(element, url, path) {
     if (nextLabel && nextLabel.textContent.includes('NEXT')) {
       nextLabel.remove();
     }
-    
+
     // Add SAVED label
     const numberLabel = element.querySelector('.bg-dark-800\\/80');
     if (numberLabel && !element.querySelector('.saved-label')) {
@@ -3232,7 +3231,7 @@ function selectGalleryThumbnail(element, url, path) {
       numberLabel.parentElement.insertBefore(savedLabel, numberLabel.nextSibling);
     }
   }
-  
+
   // Update preview
   const preview = document.getElementById('thumbnailPreview');
   if (preview) {
@@ -3240,7 +3239,7 @@ function selectGalleryThumbnail(element, url, path) {
     preview.classList.add('border-primary');
     preview.classList.remove('border-gray-600');
   }
-  
+
   // Set hidden inputs for path and custom thumbnail flag
   const selInput = document.getElementById('selectedThumbnailPath');
   if (selInput) selInput.value = path;
@@ -3269,12 +3268,12 @@ async function uploadThumbnailToGallery(file) {
   try {
     const formData = new FormData();
     formData.append('thumbnail', file);
-    
+
     // Add current folder if set
     if (currentThumbnailFolder) {
       formData.append('folder', currentThumbnailFolder);
     }
-    
+
     const response = await fetch('/api/thumbnails', {
       method: 'POST',
       headers: {
@@ -3283,9 +3282,9 @@ async function uploadThumbnailToGallery(file) {
       },
       body: formData
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Thumbnail uploaded to gallery');
       // Refresh gallery and folders
@@ -3294,7 +3293,7 @@ async function uploadThumbnailToGallery(file) {
       // Auto-select the newly uploaded thumbnail
       if (data.thumbnail) {
         document.getElementById('selectedThumbnailPath').value = data.thumbnail.path;
-        document.getElementById('thumbnailPreview').innerHTML = 
+        document.getElementById('thumbnailPreview').innerHTML =
           `<img src="${data.thumbnail.url}" class="w-full h-full object-cover">`;
       }
       return true;
@@ -3312,10 +3311,10 @@ async function uploadThumbnailToGallery(file) {
 // Upload multiple thumbnails to user's gallery (supports folder)
 async function uploadMultipleThumbnailsToGallery(files) {
   if (!files || files.length === 0) return false;
-  
+
   try {
     const formData = new FormData();
-    
+
     // Validate and add files
     const validFiles = [];
     for (const file of files) {
@@ -3324,33 +3323,33 @@ async function uploadMultipleThumbnailsToGallery(files) {
         showToast(`${file.name}: Hanya file JPG, PNG, atau WEBP yang diperbolehkan`, 'error');
         continue;
       }
-      
+
       // Validate file size (2MB)
       if (file.size > 2 * 1024 * 1024) {
         showToast(`${file.name}: Ukuran file harus kurang dari 2MB`, 'error');
         continue;
       }
-      
+
       validFiles.push(file);
     }
-    
+
     if (validFiles.length === 0) {
       return false;
     }
-    
+
     // Add all valid files to formData
     for (const file of validFiles) {
       formData.append('thumbnail', file);
     }
-    
+
     // Add current folder if set
     if (currentThumbnailFolder) {
       formData.append('folder', currentThumbnailFolder);
     }
-    
+
     // Show uploading toast
     showToast(`Uploading ${validFiles.length} thumbnail(s)...`, 'info');
-    
+
     const response = await fetch('/api/thumbnails', {
       method: 'POST',
       headers: {
@@ -3359,24 +3358,24 @@ async function uploadMultipleThumbnailsToGallery(files) {
       },
       body: formData
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       let message = `${data.uploadedCount} thumbnail(s) uploaded`;
       if (data.skippedCount > 0) {
         message += ` (${data.skippedCount} skipped - max 20 limit)`;
       }
       showToast(message);
-      
+
       // Refresh gallery and folders
       fetchThumbnails(currentThumbnailFolder);
       fetchThumbnailFolders();
-      
+
       // Auto-select the first uploaded thumbnail
       if (data.thumbnail) {
         document.getElementById('selectedThumbnailPath').value = data.thumbnail.path;
-        document.getElementById('thumbnailPreview').innerHTML = 
+        document.getElementById('thumbnailPreview').innerHTML =
           `<img src="${data.thumbnail.url}" class="w-full h-full object-cover">`;
       }
       return true;
@@ -3396,22 +3395,22 @@ async function deleteThumbnail(filename, folder = '') {
   if (!confirm('Are you sure you want to delete this thumbnail?')) {
     return;
   }
-  
+
   try {
     let url = `/api/thumbnails/${encodeURIComponent(filename)}`;
     if (folder) {
       url += `?folder=${encodeURIComponent(folder)}`;
     }
-    
+
     const response = await fetch(url, {
       method: 'DELETE',
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Thumbnail deleted');
       // Clear selection if deleted thumbnail was selected
@@ -3441,25 +3440,25 @@ function previewAndUploadThumbnail(input) {
     } else {
       // Single file - use original logic for backward compatibility
       const file = input.files[0];
-      
+
       // Validate file type
       if (!isSupportedThumbnailFile(file)) {
         showToast('Hanya file JPG, PNG, atau WEBP yang diperbolehkan', 'error');
         input.value = '';
         return;
       }
-      
+
       // Validate file size (2MB)
       if (file.size > 2 * 1024 * 1024) {
         showToast('Ukuran file harus kurang dari 2MB', 'error');
         input.value = '';
         return;
       }
-      
+
       // Upload to gallery
       uploadThumbnailToGallery(file);
     }
-    
+
     // Clear input for next upload
     input.value = '';
   }
@@ -3473,26 +3472,26 @@ async function fetchChannelDefaults(accountId = null, force = false) {
   const tagsLoading = document.getElementById('tagsLoading');
   const titleLoading = document.getElementById('titleLoading');
   const descriptionLoading = document.getElementById('descriptionLoading');
-  
+
   // Show loading indicators
   if (tagsLoading) tagsLoading.classList.remove('hidden');
   if (titleLoading) titleLoading.classList.remove('hidden');
   if (descriptionLoading) descriptionLoading.classList.remove('hidden');
-  
+
   try {
     let url = '/api/youtube/channel-defaults';
     if (accountId) {
       url += `?accountId=${accountId}`;
     }
-    
+
     const response = await fetch(url, {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Guard against race conditions: only populate if the selected account is still the requested one
     const currentAccountSelect = document.getElementById('accountSelect');
     if (accountId && currentAccountSelect && currentAccountSelect.value && String(currentAccountSelect.value) !== String(accountId)) {
@@ -3550,7 +3549,7 @@ function populateFormWithDefaults(defaults, force = false) {
       }
     }
   }
-  
+
   // Populate description if available
   const descInput = document.getElementById('broadcastDescription');
   const descIndicator = document.getElementById('descriptionAutoFillIndicator');
@@ -3565,7 +3564,7 @@ function populateFormWithDefaults(defaults, force = false) {
       }
     }
   }
-  
+
   // Populate tags
   const tagsIndicator = document.getElementById('tagsAutoFillIndicator');
   if (force || currentTags.length === 0) {
@@ -3608,7 +3607,7 @@ function toggleTagsVisibility() {
   const expanded = document.getElementById('tagsExpandedContainer');
   const toggleText = document.getElementById('toggleTagsText');
   const toggleIcon = document.getElementById('toggleTagsIcon');
-  
+
   if (expanded.classList.contains('hidden')) {
     expanded.classList.remove('hidden');
     preview.classList.add('hidden');
@@ -3626,7 +3625,7 @@ function toggleTagsVisibility() {
 function updateTagsPreview() {
   const previewText = document.getElementById('tagsPreviewText');
   const tagsCount = document.getElementById('tagsCount');
-  
+
   if (previewText) {
     if (currentTags.length === 0) {
       previewText.textContent = 'No tags added';
@@ -3636,7 +3635,7 @@ function updateTagsPreview() {
       previewText.className = 'text-gray-300';
     }
   }
-  
+
   if (tagsCount) {
     tagsCount.textContent = `(${currentTags.length})`;
   }
@@ -3659,12 +3658,12 @@ function renderTags() {
   const container = document.getElementById('tagsContainer');
   const input = document.getElementById('tagInput');
   const hiddenInput = document.getElementById('tagsHidden');
-  
+
   if (!container || !input) return;
-  
+
   // Remove existing tag chips
   container.querySelectorAll('.tag-chip').forEach(chip => chip.remove());
-  
+
   // Add tag chips before the input
   currentTags.forEach(tag => {
     const chip = document.createElement('span');
@@ -3677,12 +3676,12 @@ function renderTags() {
     `;
     container.insertBefore(chip, input);
   });
-  
+
   // Update hidden input with tags as JSON
   if (hiddenInput) {
     hiddenInput.value = JSON.stringify(currentTags);
   }
-  
+
   // Update character counter if present
   const charCountEl = document.getElementById('tagsCharCount');
   if (charCountEl) {
@@ -3702,7 +3701,7 @@ function renderTags() {
 // Add a new tag (supports multi-tag strings split by comma or newline)
 function addTag(tagText) {
   if (!tagText) return;
-  
+
   // Split on comma or newline if user pasted or entered multiple
   const tagsToAdd = String(tagText)
     .split(/[\r\n,]+/)
@@ -3802,7 +3801,7 @@ function loadTagsIntoStudio(tagsInput) {
       tagsList = [trimmed];
     }
   }
-  
+
   currentTags = [];
   tagsList.forEach(t => {
     const clean = String(t || '').trim();
@@ -3846,7 +3845,7 @@ function escapeJsString(str) {
 function initTagInput() {
   const tagInput = document.getElementById('tagInput');
   if (!tagInput) return;
-  
+
   tagInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
@@ -3863,7 +3862,7 @@ function initTagInput() {
       tagInput.value = '';
     }
   });
-  
+
   // Also add on blur
   tagInput.addEventListener('blur', () => {
     if (tagInput.value.trim()) {
@@ -3938,10 +3937,10 @@ function openCreateBroadcastModal(options = {}) {
     console.error('createBroadcastModal element not found');
     return;
   }
-  
+
   modal.classList.remove('hidden');
   modal.style.setProperty('display', 'block', 'important');
-  
+
   // Refresh realtime WIB clock immediately on open
   try {
     if (typeof window.updateRealtimeClock === 'function') {
@@ -3952,7 +3951,7 @@ function openCreateBroadcastModal(options = {}) {
   } catch (e) {
     console.warn('[openCreateBroadcastModal] Clock update warning:', e);
   }
-  
+
   // Set minimum and default datetime strictly in real-time WIB (Asia/Jakarta)
   try {
     const form = document.getElementById('createBroadcastForm');
@@ -3991,7 +3990,7 @@ function openCreateBroadcastModal(options = {}) {
   } catch (e) {
     console.warn('[openCreateBroadcastModal] Date setup warning:', e);
   }
-  
+
   // Reset tags safely
   try {
     currentTags = [];
@@ -4000,7 +3999,7 @@ function openCreateBroadcastModal(options = {}) {
   } catch (e) {
     console.warn('[openCreateBroadcastModal] Tag setup warning:', e);
   }
-  
+
   // Pre-load gallery videos and audios
   try {
     if (typeof loadStudioGalleryVideos === 'function') loadStudioGalleryVideos();
@@ -4015,7 +4014,7 @@ function openCreateBroadcastModal(options = {}) {
     restorePreferredAccount('accountSelect');
   }
   const accountId = accountSelect ? accountSelect.value : null;
-  
+
   // Reset thumbnail folder to root
   currentThumbnailFolder = null;
   if (typeof window !== 'undefined') window.currentThumbnailFolder = null;
@@ -4023,7 +4022,7 @@ function openCreateBroadcastModal(options = {}) {
   if (folderInput) folderInput.value = '';
   const indicator = document.getElementById('currentFolderIndicator');
   if (indicator) indicator.classList.add('hidden');
-  
+
   // Cleanly reset title/description for fresh broadcast creation if not in edit or reuse mode
   const form = document.getElementById('createBroadcastForm');
   const isReusingOrTemplate = options.isReusing || options.isTemplate || (form && (form.dataset.isReusing === 'true' || form.dataset.isTemplate === 'true'));
@@ -4843,7 +4842,7 @@ function setStudioScheduleType(type) {
     if (onceBtn) onceBtn.className = activeClass;
     if (onceSection) onceSection.classList.remove('hidden');
     if (recurringSection) recurringSection.classList.add('hidden');
-    
+
     // Sync times for once
     const scheduledInput = document.getElementById('scheduledStartTime');
     const sStart = document.getElementById('studioScheduleStartTime');
@@ -4860,7 +4859,7 @@ function setStudioScheduleType(type) {
     if (onceSection) onceSection.classList.add('hidden');
     if (recurringSection) recurringSection.classList.remove('hidden');
     if (weeklyDays) weeklyDays.classList.add('hidden');
-    
+
     // Reset once end time when switching to recurring
     const sEnd = document.getElementById('studioScheduleEndTime');
     if (sEnd) sEnd.value = '';
@@ -4870,7 +4869,7 @@ function setStudioScheduleType(type) {
     if (onceSection) onceSection.classList.add('hidden');
     if (recurringSection) recurringSection.classList.remove('hidden');
     if (weeklyDays) weeklyDays.classList.remove('hidden');
-    
+
     // Reset once end time when switching to recurring
     const sEnd = document.getElementById('studioScheduleEndTime');
     if (sEnd) sEnd.value = '';
@@ -5010,7 +5009,7 @@ function submitBroadcastAndStartNow() {
 }
 
 // Open Studio Modal for Editing Existing Stream
-window.openEditStudioModal = function(stream) {
+window.openEditStudioModal = function (stream) {
   openCreateBroadcastModal();
 
   const form = document.getElementById('createBroadcastForm');
@@ -5185,11 +5184,11 @@ window.openEditStudioModal = function(stream) {
   // Enable DVR Toggle (Default OFF / false)
   const dvrToggle = document.getElementById('enableDvrToggle');
   if (dvrToggle) {
-    const hasDvr = stream.enable_dvr !== undefined 
+    const hasDvr = stream.enable_dvr !== undefined
       ? (stream.enable_dvr === 1 || stream.enable_dvr === true || stream.enable_dvr === '1' || stream.enable_dvr === 'true')
-      : (stream.enableDvr !== undefined 
-          ? (stream.enableDvr === 1 || stream.enableDvr === true || stream.enableDvr === '1' || stream.enableDvr === 'true')
-          : false);
+      : (stream.enableDvr !== undefined
+        ? (stream.enableDvr === 1 || stream.enableDvr === true || stream.enableDvr === '1' || stream.enableDvr === 'true')
+        : false);
     dvrToggle.checked = hasDvr;
     dvrToggle.value = hasDvr ? 'true' : 'false';
   }
@@ -5197,11 +5196,11 @@ window.openEditStudioModal = function(stream) {
   // Unlist Replay on End Toggle
   const unlistToggle = document.getElementById('unlistReplayOnEnd');
   if (unlistToggle) {
-    const hasUnlist = stream.unlist_replay_on_end !== undefined 
+    const hasUnlist = stream.unlist_replay_on_end !== undefined
       ? (stream.unlist_replay_on_end === 1 || stream.unlist_replay_on_end === true || stream.unlist_replay_on_end === '1' || stream.unlist_replay_on_end === 'true')
-      : (stream.unlistReplayOnEnd !== undefined 
-          ? (stream.unlistReplayOnEnd === 1 || stream.unlistReplayOnEnd === true || stream.unlistReplayOnEnd === '1' || stream.unlistReplayOnEnd === 'true')
-          : true);
+      : (stream.unlistReplayOnEnd !== undefined
+        ? (stream.unlistReplayOnEnd === 1 || stream.unlistReplayOnEnd === true || stream.unlistReplayOnEnd === '1' || stream.unlistReplayOnEnd === 'true')
+        : true);
     unlistToggle.checked = hasUnlist;
     unlistToggle.value = hasUnlist ? 'true' : 'false';
   }
@@ -5229,7 +5228,7 @@ function closeCreateBroadcastModal() {
     modal.classList.add('hidden');
     modal.style.setProperty('display', 'none', 'important');
   });
-  
+
   const form = document.getElementById('createBroadcastForm');
   if (form) {
     delete form.dataset.startImmediately;
@@ -5260,33 +5259,33 @@ function closeCreateBroadcastModal() {
 
   const thumbnailPreview = document.getElementById('thumbnailPreview');
   if (thumbnailPreview) thumbnailPreview.innerHTML = '<i class="ti ti-photo text-gray-500 text-2xl"></i>';
-  
+
   const selectedThumbnailPath = document.getElementById('selectedThumbnailPath');
   if (selectedThumbnailPath) selectedThumbnailPath.value = '';
-  
+
   currentThumbnailFolder = null;
   const folderInput = document.getElementById('currentThumbnailFolder');
   if (folderInput) folderInput.value = '';
-  
+
   window.createSelectedThumbnailIndex = null;
   window.createSelectedThumbnailPath = null;
-  
+
   const pinnedInput = document.getElementById('pinnedThumbnail');
   if (pinnedInput) pinnedInput.value = '';
   const pinnedIndicator = document.getElementById('pinnedThumbnailIndicator');
   if (pinnedIndicator) pinnedIndicator.classList.add('hidden');
-  
+
   const mappingInput = document.getElementById('streamKeyFolderMapping');
   if (mappingInput) mappingInput.value = '';
-  
+
   const sequentialRadio = document.querySelector('input[name="thumbnailMode"][value="sequential"]');
   if (sequentialRadio) sequentialRadio.checked = true;
-  
+
   document.querySelectorAll('.thumbnail-item').forEach(item => {
     item.classList.remove('border-primary', 'border-red-500', 'border-green-500', 'ring-2', 'ring-primary/50', 'ring-green-500/50');
     item.classList.add('border-transparent');
   });
-  
+
   currentTags = [];
   renderTags();
   hideAutoFillIndicators();
@@ -5362,7 +5361,7 @@ if (createBroadcastForm) {
       return;
     }
     createBroadcastForm.dataset.submitting = 'true';
-    
+
     const isEditing = !!createBroadcastForm.dataset.editingStreamId;
     const editingStreamId = createBroadcastForm.dataset.editingStreamId;
     const editingBroadcastId = createBroadcastForm.dataset.editingBroadcastId;
@@ -5370,7 +5369,7 @@ if (createBroadcastForm) {
     const createBtn = document.getElementById('createBroadcastBtn');
     const startNowBtn = document.getElementById('createAndStartBroadcastBtn');
     const isStartNow = createBroadcastForm.dataset.startImmediately === 'true';
-    
+
     const activeBtn = isStartNow ? startNowBtn : createBtn;
     const otherBtn = isStartNow ? createBtn : startNowBtn;
     const originalText = activeBtn ? activeBtn.innerHTML : '';
@@ -5383,7 +5382,7 @@ if (createBroadcastForm) {
     if (otherBtn) {
       otherBtn.disabled = true;
     }
-    
+
     const scheduleType = document.getElementById('studioScheduleType')?.value || 'once';
     const recurringTime = document.getElementById('studioRecurringTime')?.value || '';
 
@@ -5395,6 +5394,8 @@ if (createBroadcastForm) {
           document.getElementById('studioRecurringTime')?.focus();
           if (activeBtn) { activeBtn.innerHTML = originalText; activeBtn.disabled = false; }
           if (otherBtn) { otherBtn.disabled = false; }
+          delete createBroadcastForm.dataset.startImmediately;
+          delete createBroadcastForm.dataset.submitting;
           return;
         }
       } else if (scheduleType === 'weekly') {
@@ -5403,6 +5404,8 @@ if (createBroadcastForm) {
           document.getElementById('studioRecurringTime')?.focus();
           if (activeBtn) { activeBtn.innerHTML = originalText; activeBtn.disabled = false; }
           if (otherBtn) { otherBtn.disabled = false; }
+          delete createBroadcastForm.dataset.startImmediately;
+          delete createBroadcastForm.dataset.submitting;
           return;
         }
         if (!studioSelectedDays || studioSelectedDays.length === 0) {
@@ -5411,6 +5414,8 @@ if (createBroadcastForm) {
           if (daysSelector) daysSelector.scrollIntoView({ behavior: 'smooth', block: 'center' });
           if (activeBtn) { activeBtn.innerHTML = originalText; activeBtn.disabled = false; }
           if (otherBtn) { otherBtn.disabled = false; }
+          delete createBroadcastForm.dataset.startImmediately;
+          delete createBroadcastForm.dataset.submitting;
           return;
         }
       }
@@ -5503,7 +5508,7 @@ if (createBroadcastForm) {
           // CRITICAL: Clear broadcasts cache to force refresh from server
           broadcastsCache.data = null;
           broadcastsCache.timestamp = null;
-          
+
           // If start immediately requested
           if (isStartNow) {
             try {
@@ -5511,7 +5516,7 @@ if (createBroadcastForm) {
                 method: 'POST',
                 headers: { 'X-CSRF-Token': getCsrfToken() }
               });
-            } catch(startErr) {
+            } catch (startErr) {
               console.warn('Error starting stream immediately:', startErr);
             }
           }
@@ -5531,12 +5536,12 @@ if (createBroadcastForm) {
 
       // CREATE NEW BROADCAST FLOW
       const formData = new FormData();
-      
+
       const accountSelect = document.getElementById('accountSelect');
       if (accountSelect && accountSelect.value) {
         formData.append('accountId', accountSelect.value);
       }
-      
+
       formData.append('title', document.getElementById('broadcastTitle').value);
       formData.append('description', document.getElementById('broadcastDescription').value);
 
@@ -5555,7 +5560,7 @@ if (createBroadcastForm) {
       }
       formData.append('scheduledStartTime', topStartTime);
       formData.append('privacyStatus', document.getElementById('privacyStatus').value);
-      
+
       const streamKeySelectEl = document.getElementById('streamKeySelect');
       const streamId = streamKeySelectEl ? streamKeySelectEl.value : '';
       if (streamId) {
@@ -5566,7 +5571,7 @@ if (createBroadcastForm) {
           formData.append('streamKey', streamKeyVal);
         }
       }
-      
+
       // Video and Audio inputs
       const videoId = document.getElementById('studioSelectedVideoId')?.value;
       const audioId = document.getElementById('studioSelectedAudioId')?.value;
@@ -5604,7 +5609,7 @@ if (createBroadcastForm) {
       }
       const categoryId = document.getElementById('categoryId')?.value;
       formData.append('categoryId', categoryId || '22');
-      
+
       // Dual Stream (On/Off - Fitur Dual Stream YouTube)
       const isDualStream = !!document.getElementById('dualStreamToggle')?.checked;
       formData.append('dualStream', isDualStream ? 'true' : 'false');
@@ -5622,12 +5627,12 @@ if (createBroadcastForm) {
       formData.append('enableAutoStop', isAutoStop);
       formData.append('enable_auto_stop', isAutoStop);
       formData.append('unlistReplayOnEnd', document.getElementById('unlistReplayOnEnd')?.checked ? 'true' : 'false');
-      
+
       // Thumbnail
       const thumbnailMode = document.querySelector('input[name="thumbnailMode"]:checked')?.value || 'sequential';
       const thumbnailPath = (document.getElementById('selectedThumbnailPath')?.value || window.createSelectedThumbnailPath || '').trim();
       const pinnedThumbnail = (document.getElementById('pinnedThumbnail')?.value || '').trim();
-      
+
       formData.append('thumbnailMode', thumbnailMode);
       if (thumbnailMode === 'pinned' && (pinnedThumbnail || thumbnailPath)) {
         const finalPinned = pinnedThumbnail || thumbnailPath;
@@ -5648,7 +5653,7 @@ if (createBroadcastForm) {
         }
       }
       formData.append('thumbnailFolder', currentThumbnailFolder || '');
-      
+
       const response = await fetch('/api/youtube/broadcasts', {
         method: 'POST',
         headers: {
@@ -5656,32 +5661,34 @@ if (createBroadcastForm) {
         },
         body: formData
       });
-      
+
       const data = await response.json();
-      
+
       console.log('[CreateBroadcast] Response:', data);
-      
+
       if (data.success) {
         console.log('[CreateBroadcast] Success! Broadcast created:', data.broadcast?.broadcastId);
         console.log('[CreateBroadcast] Clearing cache and reloading...');
-        
+
         // CRITICAL: Clear broadcasts cache to force refresh from server
         broadcastsCache.data = null;
         broadcastsCache.timestamp = null;
-        
+
         if (isStartNow && data.streamStartResult && !data.streamStartResult.success) {
           showToast(`Broadcast dibuat, tetapi stream gagal dimulai: ${data.streamStartResult.error || 'Terjadi kesalahan'}`, 'warning');
+        } else if (isStartNow && data.streamStartResult && data.streamStartResult.startingInBackground) {
+          showToast('✓ Broadcast dibuat! Siaran live & playlist audio sedang dimulai di background...', 'success');
         } else if (data.isScheduledPending) {
           showToast('✓ Jadwal live berhasil disimpan! Broadcast YouTube akan otomatis dibuat mendekati jam tayang.', 'success');
         } else {
           showToast(isStartNow ? '✓ Live streaming berhasil dimulai!' : '✓ Broadcast & Jadwal Live berhasil dibuat!');
         }
         closeCreateBroadcastModal();
-        
+
         // Auto refresh Control Room & YouTube Studio in background seamlessly (no page reload)
-        const isOnDashboard = window.location.pathname === '/dashboard' || 
-                              window.location.pathname === '/' || 
-                              document.getElementById('studio-panel-streams') !== null;
+        const isOnDashboard = window.location.pathname === '/dashboard' ||
+          window.location.pathname === '/' ||
+          document.getElementById('studio-panel-streams') !== null;
 
         if (isOnDashboard) {
           console.log('[CreateBroadcast] Auto-refreshing Control Room & Studio in background...');
@@ -5781,7 +5788,7 @@ async function deleteBroadcast(broadcastId, title = null, accountId = null, trig
   const row = document.querySelector(`.broadcast-row[data-broadcast-id="${broadcastId}"]`);
   const resolvedTitle = title || row?.querySelector('.truncate, .font-medium, h3, h4')?.textContent?.trim() || 'siaran';
   const isCompleted = row?.textContent?.includes('Completed') || row?.textContent?.includes('Selesai');
-  const confirmMsg = isCompleted 
+  const confirmMsg = isCompleted
     ? `Bersihkan "${resolvedTitle}" dari daftar broadcast? (Video siaran tetap aman tersimpan sebagai VOD di channel YouTube Anda)`
     : `Apakah Anda yakin ingin menghapus siaran "${resolvedTitle}"?\n\nTindakan ini akan menghapus siaran dari aplikasi dan dashboard YouTube.`;
 
@@ -5863,7 +5870,7 @@ async function playBroadcastFromStudio(broadcastId, streamId, accountId, trigger
         const found = data.find(s => s.youtube_broadcast_id === broadcastId);
         if (found) targetStreamId = found.id;
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // If still missing local streamId, open edit broadcast so user can configure & connect it
@@ -5888,7 +5895,7 @@ async function playBroadcastFromStudio(broadcastId, streamId, accountId, trigger
         return;
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 
   if (!confirm('Mulai siaran langsung untuk broadcast ini sekarang?')) {
     return;
@@ -5962,7 +5969,7 @@ async function editBroadcast(broadcastId, accountId, triggerBtn = null) {
         try {
           const decoded = raw.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
           broadcast = JSON.parse(decoded);
-        } catch (e2) {}
+        } catch (e2) { }
       }
     }
   }
@@ -6012,23 +6019,23 @@ async function editBroadcast(broadcastId, accountId, triggerBtn = null) {
     fetch(`/api/youtube/broadcasts?accountId=${accountId}`, {
       headers: { 'X-CSRF-Token': getCsrfToken() }
     })
-    .then(res => res.json())
-    .then(data => {
-      if (data.success && data.broadcasts) {
-        const fullB = data.broadcasts.find(item => String(item.id) === String(broadcastId));
-        if (fullB) {
-          const titleField = document.getElementById('editBroadcastTitle');
-          if (titleField && !titleField.value) titleField.value = fullB.title || '';
-          const descField = document.getElementById('editBroadcastDescription');
-          if (descField && !descField.value) descField.value = fullB.description || '';
-          const privField = document.getElementById('editPrivacyStatus');
-          if (privField) privField.value = fullB.privacyStatus || 'unlisted';
-          const catField = document.getElementById('editCategoryId');
-          if (catField && fullB.categoryId) catField.value = fullB.categoryId;
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.broadcasts) {
+          const fullB = data.broadcasts.find(item => String(item.id) === String(broadcastId));
+          if (fullB) {
+            const titleField = document.getElementById('editBroadcastTitle');
+            if (titleField && !titleField.value) titleField.value = fullB.title || '';
+            const descField = document.getElementById('editBroadcastDescription');
+            if (descField && !descField.value) descField.value = fullB.description || '';
+            const privField = document.getElementById('editPrivacyStatus');
+            if (privField) privField.value = fullB.privacyStatus || 'unlisted';
+            const catField = document.getElementById('editCategoryId');
+            if (catField && fullB.categoryId) catField.value = fullB.categoryId;
+          }
         }
-      }
-    })
-    .catch(e => console.warn('[editBroadcast] Silent enrichment error:', e));
+      })
+      .catch(e => console.warn('[editBroadcast] Silent enrichment error:', e));
   }
 }
 window.editBroadcast = editBroadcast;
@@ -6066,18 +6073,18 @@ async function openEditBroadcastModal(broadcast) {
   // Load and select title folder
   try {
     loadStudioTitleFolders(broadcast.titleFolderId || broadcast.title_folder_id || null, 'editBroadcastTitleFolder');
-  } catch (tfErr) {}
-  
+  } catch (tfErr) { }
+
   // Store stream key ID for thumbnail rotation
   window.editBroadcastStreamId = broadcast.streamId || null;
   console.log('[openEditBroadcastModal] Stream ID:', window.editBroadcastStreamId);
-  
+
   // Format datetime for input (strictly in WIB)
   const dateEl = document.getElementById('editScheduledStartTime');
   if (dateEl) {
     if (broadcast.scheduledStartTime) {
       try {
-        dateEl.value = typeof formatDateTimeLocal === 'function' 
+        dateEl.value = typeof formatDateTimeLocal === 'function'
           ? formatDateTimeLocal(broadcast.scheduledStartTime)
           : '';
       } catch (e) {
@@ -6087,12 +6094,12 @@ async function openEditBroadcastModal(broadcast) {
       dateEl.value = '';
     }
   }
-  
+
   // Initial thumbnail mode and pinned thumbnail from broadcast data
   const initialPinned = broadcast.pinnedThumbnail || broadcast.pinned_thumbnail || '';
   const pinnedInput = document.getElementById('editPinnedThumbnail');
   if (pinnedInput) pinnedInput.value = initialPinned;
-  
+
   const pinnedIndicator = document.getElementById('editPinnedThumbnailIndicator');
   if (initialPinned) {
     if (pinnedIndicator) pinnedIndicator.classList.remove('hidden');
@@ -6103,11 +6110,11 @@ async function openEditBroadcastModal(broadcast) {
     const sequentialRadio = document.querySelector('input[name="editThumbnailMode"][value="sequential"]');
     if (sequentialRadio) sequentialRadio.checked = true;
   }
-  
+
   // Reset stream key folder mapping
   const mappingInput = document.getElementById('editStreamKeyFolderMapping');
   if (mappingInput) mappingInput.value = '';
-  
+
   // Set thumbnail preview if broadcast has thumbnail
   const preview = document.getElementById('editThumbnailPreview');
   if (preview) {
@@ -6122,26 +6129,26 @@ async function openEditBroadcastModal(broadcast) {
       preview.appendChild(indicator);
     }
   }
-  
+
   // Clear any previously selected thumbnail file
   window.editThumbnailFile = null;
   window.editThumbnailFromHistory = false;
   const fileInput = document.getElementById('editThumbnailFile');
   if (fileInput) fileInput.value = '';
-  
+
   // Load thumbnail folders & settings asynchronously in background without delaying modal display
   (async () => {
     try {
       if (typeof loadEditThumbnailFolders === 'function') {
         await loadEditThumbnailFolders();
       }
-      
+
       const broadcastId = broadcast.id;
       const accountId = broadcast.accountId;
       let boundFolder = '';
       let savedThumbnailIndex = 0;
       let savedThumbnailPath = null;
-      
+
       if (broadcastId && typeof getBroadcastSettingsFromServer === 'function') {
         const settings = await getBroadcastSettingsFromServer(broadcastId, accountId);
         if (settings) {
@@ -6150,7 +6157,7 @@ async function openEditBroadcastModal(broadcast) {
           }
           savedThumbnailIndex = settings.thumbnailIndex || 0;
           savedThumbnailPath = settings.thumbnailPath || null;
-          
+
           const pThumb = settings.pinnedThumbnail || settings.pinned_thumbnail || null;
           if (pThumb) {
             const pInput = document.getElementById('editPinnedThumbnail');
@@ -6165,15 +6172,15 @@ async function openEditBroadcastModal(broadcast) {
           console.log(`[openEditBroadcastModal] Using folder from broadcast settings: "${boundFolder || '(root)'}"`);
         }
       }
-      
+
       window.editSavedThumbnailIndex = savedThumbnailIndex;
       window.editSavedThumbnailPath = savedThumbnailPath;
-      
+
       const folderSelect = document.getElementById('editThumbnailFolderSelect');
       if (folderSelect) {
         folderSelect.value = boundFolder || '';
       }
-      
+
       if (typeof loadEditThumbnailFolderWithSelection === 'function') {
         await loadEditThumbnailFolderWithSelection(boundFolder === '' ? null : boundFolder, savedThumbnailIndex, savedThumbnailPath);
       } else if (typeof loadEditThumbnailFolder === 'function') {
@@ -6219,18 +6226,18 @@ const editBroadcastForm = document.getElementById('editBroadcastForm');
 if (editBroadcastForm) {
   editBroadcastForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const updateBtn = document.getElementById('updateBroadcastBtn');
     const originalText = updateBtn.innerHTML;
     updateBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Updating...';
     updateBtn.disabled = true;
-    
+
     try {
       const broadcastId = document.getElementById('editBroadcastId').value;
       const accountId = document.getElementById('editBroadcastAccountId')?.value || document.getElementById('editAccountId')?.value;
-      
+
       console.log('[EditBroadcast-Original] Starting update for broadcast:', broadcastId, 'account:', accountId);
-      
+
       // Upload thumbnail first if selected
       if (window.editThumbnailFile) {
         console.log('[EditBroadcast-Original] Uploading thumbnail:', window.editThumbnailFile.name);
@@ -6241,31 +6248,31 @@ if (editBroadcastForm) {
           showToast('Thumbnail uploaded!', 'success');
         }
       }
-      
+
       // Get category value
       const categorySelect = document.getElementById('editCategoryId');
       const categoryId = categorySelect ? categorySelect.value : '22';
-      
+
       console.log('[EditBroadcast-Original] Category:', categoryId);
-      
+
       // Get thumbnail folder - prefer currentEditThumbnailFolder, fallback to dropdown value
       const folderSelect = document.getElementById('editThumbnailFolderSelect');
       let thumbnailFolderValue = currentEditThumbnailFolder;
       if (thumbnailFolderValue === null && folderSelect) {
         thumbnailFolderValue = folderSelect.value;
       }
-      
+
       console.log('[EditBroadcast-Original] Thumbnail folder:', thumbnailFolderValue === '' ? '(root)' : thumbnailFolderValue);
-      
+
       // Get selected thumbnail index and path
       const thumbnailIndex = window.editSelectedThumbnailIndex || 0;
       const thumbnailPath = window.editSelectedThumbnailPath || null;
-      
+
       // Get stream ID for thumbnail rotation
       const streamId = window.editBroadcastStreamId || null;
-      
+
       console.log('[EditBroadcast-Original] Thumbnail index:', thumbnailIndex, 'path:', thumbnailPath, 'streamId:', streamId);
-      
+
       const updateData = {
         title: document.getElementById('editBroadcastTitle').value,
         description: document.getElementById('editBroadcastDescription').value,
@@ -6280,14 +6287,14 @@ if (editBroadcastForm) {
         // Include stream ID for thumbnail rotation tracking
         streamId: streamId
       };
-      
+
       console.log('[EditBroadcast-Original] Update data:', JSON.stringify(updateData));
-      
+
       let url = `/api/youtube/broadcasts/${broadcastId}`;
       if (accountId) {
         url += `?accountId=${accountId}`;
       }
-      
+
       const response = await fetch(url, {
         method: 'PUT',
         headers: {
@@ -6296,10 +6303,10 @@ if (editBroadcastForm) {
         },
         body: JSON.stringify(updateData)
       });
-      
+
       const data = await response.json();
       console.log('[EditBroadcast-Original] Response:', data);
-      
+
       if (data.success) {
         showToast('Broadcast updated successfully!');
         closeEditBroadcastModal();
@@ -6332,7 +6339,7 @@ async function reuseBroadcast(broadcastId, accountId) {
   }
   // Open create modal
   openCreateBroadcastModal({ isReusing: true });
-  
+
   // Fetch broadcast details and pre-fill
   try {
     const response = await fetch(`/api/youtube/broadcasts?accountId=${accountId}`, {
@@ -6340,9 +6347,9 @@ async function reuseBroadcast(broadcastId, accountId) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.broadcasts) {
       const broadcast = data.broadcasts.find(b => b.id === broadcastId);
       if (broadcast) {
@@ -6350,7 +6357,7 @@ async function reuseBroadcast(broadcastId, accountId) {
         document.getElementById('broadcastTitle').value = broadcast.title || '';
         document.getElementById('broadcastDescription').value = broadcast.description || '';
         document.getElementById('privacyStatus').value = broadcast.privacyStatus || 'unlisted';
-        
+
         // Select the account
         const accountSelect = document.getElementById('accountSelect');
         if (accountSelect) {
@@ -6358,35 +6365,35 @@ async function reuseBroadcast(broadcastId, accountId) {
           // Trigger account change to load stream keys without overwriting reuse data
           onAccountChange(accountId, false);
         }
-        
+
         // Clear scheduled time - user must set new time
         document.getElementById('scheduledStartTime').value = '';
-        
+
         // Handle stream key and thumbnail rotation
         if (broadcast.streamId) {
           console.log('[reuseBroadcast] Stream ID found:', broadcast.streamId);
-          
+
           // Wait for stream keys to load, then select the stream key
           setTimeout(async () => {
             const streamKeySelect = document.getElementById('streamKeySelect');
             if (streamKeySelect) {
               streamKeySelect.value = broadcast.streamId;
-              
+
               // Trigger stream key change to load thumbnail folder and index
               await onStreamKeyChange(broadcast.streamId);
-              
+
               console.log('[reuseBroadcast] Stream key selected, thumbnail rotation will be handled automatically');
             }
           }, 1000); // Wait for stream keys to load
         }
-        
+
         // Set thumbnail mode to rotation (sequential)
         const rotationRadio = document.querySelector('input[name="thumbnailMode"][value="sequential"]');
         if (rotationRadio) {
           rotationRadio.checked = true;
           updateThumbnailMode('sequential');
         }
-        
+
         showToast('Broadcast settings copied. Thumbnail will rotate automatically.', 'info');
       }
     }
@@ -6442,24 +6449,24 @@ function closeChangeThumbnailModal() {
 function previewNewThumbnail(input) {
   if (input.files && input.files[0]) {
     const file = input.files[0];
-    
+
     // Validate file type
     if (!isSupportedThumbnailFile(file)) {
       showToast('Hanya file JPG, PNG, atau WEBP yang diperbolehkan', 'error');
       input.value = '';
       return;
     }
-    
+
     // Validate file size (2MB)
     if (file.size > 2 * 1024 * 1024) {
       showToast('Ukuran file harus kurang dari 2MB', 'error');
       input.value = '';
       return;
     }
-    
+
     const reader = new FileReader();
     reader.onload = (e) => {
-      document.getElementById('newThumbnailPreview').innerHTML = 
+      document.getElementById('newThumbnailPreview').innerHTML =
         `<img src="${e.target.result}" class="w-full h-full object-cover">`;
     };
     reader.readAsDataURL(file);
@@ -6471,12 +6478,12 @@ const changeThumbnailForm = document.getElementById('changeThumbnailForm');
 if (changeThumbnailForm) {
   changeThumbnailForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const uploadBtn = document.getElementById('uploadThumbnailBtn');
     const originalText = uploadBtn.innerHTML;
     uploadBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Uploading...';
     uploadBtn.disabled = true;
-    
+
     try {
       const broadcastId = document.getElementById('changeThumbnailBroadcastId').value;
       const accountId = document.getElementById('changeThumbnailAccountId')?.value;
@@ -6485,7 +6492,7 @@ if (changeThumbnailForm) {
       if (accountId) {
         formData.append('accountId', accountId);
       }
-      
+
       const response = await fetch(`/api/youtube/broadcasts/${broadcastId}/thumbnail`, {
         method: 'POST',
         headers: {
@@ -6494,9 +6501,9 @@ if (changeThumbnailForm) {
         },
         body: formData
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         showToast('Thumbnail updated successfully!');
         closeChangeThumbnailModal();
@@ -6572,20 +6579,20 @@ async function loadTemplates() {
   const loading = document.getElementById('templateListLoading');
   const empty = document.getElementById('templateListEmpty');
   const content = document.getElementById('templateListContent');
-  
+
   loading.classList.remove('hidden');
   empty.classList.add('hidden');
   content.classList.add('hidden');
-  
+
   try {
     const response = await fetch('/api/youtube/templates', {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && Array.isArray(data.templates) && data.templates.length > 0) {
       window.allTemplatesCache = data.templates;
       populateTemplateChannelFilter(data.templates);
@@ -6667,7 +6674,7 @@ function renderTemplateList(templates) {
   if (!content) return;
   content.innerHTML = '';
   content.className = 'space-y-2 sm:space-y-2.5';
-  
+
   templates.forEach((template, index) => {
     const isMulti = template.isMultiBroadcast && template.broadcasts && template.broadcasts.length > 1;
     const broadcastCount = isMulti ? template.broadcasts.length : 1;
@@ -6677,20 +6684,20 @@ function renderTemplateList(templates) {
     const channelLabel = template.channel_name
       || template.channelName
       || (template.account_id ? `Disconnected account #${template.account_id}` : 'Unknown Channel');
-    
+
     let patternText = '';
     if (hasRecurring) {
       patternText = formatRecurringPattern(template.recurring_pattern, template.recurring_days, template.recurring_time);
     }
-    
+
     // Thumbnail badge - show mode info (only for pinned)
     let thumbnailBadge = '';
     if (hasPinnedThumbnail) {
       thumbnailBadge = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-green-500/20 text-green-400 border border-green-500/30 flex-shrink-0 whitespace-nowrap shadow-2xs" title="Pinned thumbnail"><i class="ti ti-pin text-xs"></i> <span>Pin</span></span>`;
     }
-    
+
     // Channel display with warning if account is invalid
-    const channelDisplay = accountInvalid 
+    const channelDisplay = accountInvalid
       ? `<span class="text-xs text-orange-400 flex items-center gap-1.5 font-medium truncate" title="YouTube account disconnected. Select a new account when re-creating.">
           <i class="ti ti-alert-triangle text-xs flex-shrink-0"></i>
           <span class="truncate">${escapeHtml(channelLabel)}</span>
@@ -6832,16 +6839,16 @@ function openCreateTemplateModal() {
 
   // Restore preferred account so template flow is independent from global primary account
   const restoredAccountId = restorePreferredAccount('templateAccountSelect');
-  
+
   // Load stream keys for the selected account
   const accountId = restoredAccountId || document.getElementById('templateAccountSelect').value;
   if (accountId) {
     fetchTemplateStreamKeys(accountId);
   }
-  
+
   // Load thumbnail folders for template modal
   loadTemplateThumbnailFolders();
-  
+
   // Load title folders for template modal
   loadTemplateTitleFolders();
 
@@ -6853,25 +6860,25 @@ function openCreateTemplateModal() {
 async function loadTemplateThumbnailFolders(selectedFolder = null) {
   const select = document.getElementById('templateThumbnailFolder');
   if (!select) return;
-  
+
   try {
     const response = await fetch('/api/thumbnail-folders', {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Clear and rebuild options
     select.innerHTML = '<option value="">-- Pilih Folder Thumbnail --</option>';
-    
+
     // Add root folder option
     const rootOption = document.createElement('option');
     rootOption.value = '__ROOT__';
     rootOption.textContent = '📁 Root (Folder Utama)';
     select.appendChild(rootOption);
-    
+
     if (data.success && data.folders && data.folders.length > 0) {
       data.folders.forEach(folder => {
         const option = document.createElement('option');
@@ -6880,7 +6887,7 @@ async function loadTemplateThumbnailFolders(selectedFolder = null) {
         select.appendChild(option);
       });
     }
-    
+
     // Pre-select folder if provided
     if (selectedFolder !== null) {
       if (selectedFolder === '' || selectedFolder === '__ROOT__') {
@@ -6891,7 +6898,7 @@ async function loadTemplateThumbnailFolders(selectedFolder = null) {
       // Show preview
       onTemplateThumbnailFolderChange(select.value);
     }
-    
+
     console.log('[loadTemplateThumbnailFolders] Loaded', data.folders?.length || 0, 'folders, selected:', selectedFolder);
   } catch (error) {
     console.error('Error loading thumbnail folders:', error);
@@ -6903,19 +6910,19 @@ async function loadTemplateThumbnailFolders(selectedFolder = null) {
 async function loadTemplateTitleFolders(selectedFolderId = null) {
   const select = document.getElementById('templateTitleFolder');
   if (!select) return;
-  
+
   try {
     const response = await fetch('/api/title-folders', {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Clear and rebuild options
     select.innerHTML = '<option value="">-- Semua Judul (Tanpa Filter Folder) --</option>';
-    
+
     if (data.success && data.folders && data.folders.length > 0) {
       data.folders.forEach(folder => {
         const option = document.createElement('option');
@@ -6924,12 +6931,12 @@ async function loadTemplateTitleFolders(selectedFolderId = null) {
         select.appendChild(option);
       });
     }
-    
+
     // Pre-select folder if provided
     if (selectedFolderId) {
       select.value = selectedFolderId;
     }
-    
+
     console.log('[loadTemplateTitleFolders] Loaded', data.folders?.length || 0, 'folders, selected:', selectedFolderId);
   } catch (error) {
     console.error('Error loading title folders:', error);
@@ -6941,7 +6948,7 @@ async function loadTemplateTitleFolders(selectedFolderId = null) {
 async function loadTemplateMediaOptions() {
   const videoSelect = document.getElementById('templateVideoId');
   const audioSelect = document.getElementById('templateAudioId');
-  
+
   if (videoSelect) {
     videoSelect.innerHTML = '<option value="">-- Memuat galeri video... --</option>';
     try {
@@ -6959,7 +6966,7 @@ async function loadTemplateMediaOptions() {
         videoSelect.appendChild(opt);
       });
 
-      videoSelect.onchange = function() {
+      videoSelect.onchange = function () {
         const chosen = videoSelect.selectedOptions ? videoSelect.selectedOptions[0] : null;
         const durSec = chosen ? parseInt(chosen.dataset.durationSeconds, 10) : 0;
         if (durSec > 0) {
@@ -7019,7 +7026,7 @@ async function loadEditTemplateMediaOptions(selectedVideoId = null, selectedAudi
         videoSelect.appendChild(opt);
       });
 
-      videoSelect.onchange = function() {
+      videoSelect.onchange = function () {
         const chosen = videoSelect.selectedOptions ? videoSelect.selectedOptions[0] : null;
         const durSec = chosen ? parseInt(chosen.dataset.durationSeconds, 10) : 0;
         if (durSec > 0) {
@@ -7067,7 +7074,7 @@ function autoFillTemplateDurationFromVideo(videoSelectId, hoursInputId, minsInpu
 
   const selectedOpt = videoSelect.selectedOptions ? videoSelect.selectedOptions[0] : null;
   let durSec = selectedOpt ? parseInt(selectedOpt.dataset.durationSeconds, 10) : 0;
-  
+
   if (!durSec && videoSelect.value && Array.isArray(window.allStudioVideos)) {
     const v = window.allStudioVideos.find(x => String(x.id) === String(videoSelect.value));
     if (v && v.duration) durSec = parseInt(v.duration, 10);
@@ -7092,31 +7099,31 @@ window.autoFillTemplateDurationFromVideo = autoFillTemplateDurationFromVideo;
 async function onTemplateThumbnailFolderChange(folderValue) {
   const previewContainer = document.getElementById('templateThumbnailFolderPreview');
   const imagesContainer = document.getElementById('templateThumbnailFolderImages');
-  
+
   if (!previewContainer || !imagesContainer) return;
-  
+
   if (!folderValue) {
     previewContainer.classList.add('hidden');
     return;
   }
-  
+
   // Convert __ROOT__ to empty string for API
   const folder = folderValue === '__ROOT__' ? '' : folderValue;
-  
+
   try {
     let url = '/api/thumbnails';
     if (folder) {
       url += `?folder=${encodeURIComponent(folder)}`;
     }
-    
+
     const response = await fetch(url, {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.thumbnails && data.thumbnails.length > 0) {
       previewContainer.classList.remove('hidden');
       imagesContainer.innerHTML = data.thumbnails.slice(0, 5).map((thumb, i) => `
@@ -7139,23 +7146,23 @@ async function onTemplateThumbnailFolderChange(folderValue) {
 async function fetchTemplateStreamKeys(accountId) {
   const select = document.getElementById('templateStreamKeySelect');
   const loading = document.getElementById('templateStreamKeyLoading');
-  
+
   if (!select) return;
-  
+
   if (loading) loading.classList.remove('hidden');
-  
+
   try {
     const response = await fetch(`/api/youtube/streams?accountId=${accountId}`, {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Clear existing options except first
     select.innerHTML = '<option value="">-- Select Stream Key (Optional) --</option>';
-    
+
     if (data.success && data.streams && data.streams.length > 0) {
       data.streams.forEach(stream => {
         const option = document.createElement('option');
@@ -7200,39 +7207,39 @@ const createTemplateForm = document.getElementById('createTemplateForm');
 if (createTemplateForm) {
   createTemplateForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     // Validate recurring config
     if (!validateRecurringConfig()) {
       return;
     }
-    
+
     // Validate thumbnail folder is selected
     const thumbnailFolderSelect = document.getElementById('templateThumbnailFolder');
     const thumbnailFolderValue = thumbnailFolderSelect ? thumbnailFolderSelect.value : null;
-    
+
     if (!thumbnailFolderValue) {
       showToast('Pilih folder thumbnail terlebih dahulu!', 'error');
       if (thumbnailFolderSelect) thumbnailFolderSelect.focus();
       return;
     }
-    
+
     const createBtn = document.getElementById('createTemplateBtn');
     const originalText = createBtn.innerHTML;
     createBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Creating...';
     createBtn.disabled = true;
-    
+
     try {
       // Get recurring data
       const recurringData = getRecurringDataFromForm();
-      
+
       // Convert __ROOT__ to empty string for backend
       // Empty string means root folder (thumbnails without subfolder)
       const thumbnailFolder = thumbnailFolderValue === '__ROOT__' ? '' : thumbnailFolderValue;
-      
+
       // Get title folder ID
       const titleFolderSelect = document.getElementById('templateTitleFolder');
       const titleFolderId = titleFolderSelect ? (titleFolderSelect.value || null) : null;
-      
+
       const templateStreamSelect = document.getElementById('templateStreamKeySelect');
       const templateChosenStreamId = templateStreamSelect ? (templateStreamSelect.value || null) : null;
       const templateChosenOpt = templateStreamSelect?.selectedOptions ? templateStreamSelect.selectedOptions[0] : null;
@@ -7294,16 +7301,16 @@ if (createTemplateForm) {
         recurringTime: recurringData.recurring_time,
         recurringDays: recurringData.recurring_days
       };
-      
+
       console.log('[createTemplate] Sending template data:', templateData);
       console.log('[createTemplate] thumbnailFolder value:', thumbnailFolder, '(from select:', thumbnailFolderValue, ')');
       console.log('[createTemplate] titleFolderId value:', titleFolderId);
-      
+
       // Check if editing
       const editId = createTemplateForm.dataset.editId;
       const url = editId ? `/api/youtube/templates/${editId}` : '/api/youtube/templates';
       const method = editId ? 'PUT' : 'POST';
-      
+
       const response = await fetch(url, {
         method: method,
         headers: {
@@ -7312,11 +7319,11 @@ if (createTemplateForm) {
         },
         body: JSON.stringify(templateData)
       });
-      
+
       const data = await response.json();
-      
+
       console.log('[createTemplate] Response:', data);
-      
+
       if (data.success) {
         showToast(editId ? 'Template updated successfully!' : 'Template created successfully!');
         closeCreateTemplateModal();
@@ -7434,7 +7441,7 @@ function openSaveAsTemplateModal(broadcastId, accountId, title, privacyStatus) {
   if (row && row.dataset && row.dataset.broadcast) {
     try {
       bData = JSON.parse(row.dataset.broadcast);
-    } catch (e) {}
+    } catch (e) { }
   }
 
   // Load title folders and preselect if broadcast has folder
@@ -7519,7 +7526,7 @@ function openSaveAsTemplateModal(broadcastId, accountId, title, privacyStatus) {
     const vHours = Math.floor(videoDurationSecs / 3600);
     const vMinutes = Math.floor((videoDurationSecs % 3600) / 60);
     const vSecs = videoDurationSecs % 60;
-    const vFormatted = vHours > 0 
+    const vFormatted = vHours > 0
       ? `${vHours}:${String(vMinutes).padStart(2, '0')}:${String(vSecs).padStart(2, '0')}`
       : `${vMinutes}:${String(vSecs).padStart(2, '0')}`;
     if (vVal) vVal.textContent = vFormatted;
@@ -7555,7 +7562,7 @@ function openSaveAsTemplateModal(broadcastId, accountId, title, privacyStatus) {
           const m = String(d.getMinutes()).padStart(2, '0');
           timeInput.value = `${h}:${m}`;
         }
-      } catch (e) {}
+      } catch (e) { }
     } else {
       timeInput.value = '13:00';
     }
@@ -7596,26 +7603,26 @@ const saveAsTemplateForm = document.getElementById('saveAsTemplateForm');
 if (saveAsTemplateForm) {
   saveAsTemplateForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const saveBtn = document.getElementById('saveTemplateBtn');
     const originalText = saveBtn.innerHTML;
     saveBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Menyimpan...';
     saveBtn.disabled = true;
-    
+
     try {
       const broadcastId = document.getElementById('saveTemplateBroadcastId').value;
       const accountId = document.getElementById('saveTemplateAccountId').value;
       const name = document.getElementById('saveTemplateName').value;
-      
+
       console.log('[saveAsTemplate] Fetching broadcast details for:', broadcastId);
-      
+
       // Fallback: check DOM row dataset
       const rowEl = document.querySelector(`.broadcast-row[data-broadcast-id="${broadcastId}"]`);
       let rowData = {};
       if (rowEl && rowEl.dataset && rowEl.dataset.broadcast) {
         try {
           rowData = JSON.parse(rowEl.dataset.broadcast);
-        } catch (e) {}
+        } catch (e) { }
       }
 
       // Fetch broadcast details first
@@ -7633,7 +7640,7 @@ if (saveAsTemplateForm) {
       } catch (fetchErr) {
         console.warn('[saveAsTemplate] Error querying broadcast list from API:', fetchErr.message);
       }
-      
+
       // Fallback: If not found in API response, use rowData from DOM
       if (!broadcast) {
         console.log('[saveAsTemplate] Broadcast not in API response, falling back to rowData from table row');
@@ -7653,11 +7660,11 @@ if (saveAsTemplateForm) {
           loopVideo: rowData.loopVideo !== false
         };
       }
-      
-      console.log('[saveAsTemplate] Found broadcast:', { 
-        id: broadcast.id, 
-        title: broadcast.title, 
-        streamId: broadcast.streamId, 
+
+      console.log('[saveAsTemplate] Found broadcast:', {
+        id: broadcast.id,
+        title: broadcast.title,
+        streamId: broadcast.streamId,
         streamKey: broadcast.streamKey ? '***' : 'none',
         thumbnailPath: broadcast.thumbnailPath
       });
@@ -7762,14 +7769,14 @@ if (saveAsTemplateForm) {
         recurringTime: chosenRecurringTime,
         recurringDays: chosenDays
       };
-      
+
       console.log('[saveAsTemplate] Sending templateData:', {
         ...templateData,
         streamKey: templateData.streamKey ? '***' : 'none',
         recurringTime: templateData.recurringTime,
         recurringDays: templateData.recurringDays
       });
-      
+
       const response = await fetch('/api/youtube/templates', {
         method: 'POST',
         headers: {
@@ -7778,9 +7785,9 @@ if (saveAsTemplateForm) {
         },
         body: JSON.stringify(templateData)
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         console.log('[saveAsTemplate] Template saved successfully with stream_id:', data.template?.stream_id, 'recurring_enabled:', data.template?.recurring_enabled);
         showToast('Template saved successfully!');
@@ -7803,7 +7810,7 @@ async function deleteTemplate(templateId, templateName) {
   if (!confirm(`Are you sure you want to delete template "${templateName}"?`)) {
     return;
   }
-  
+
   try {
     const response = await fetch(`/api/youtube/templates/${templateId}`, {
       method: 'DELETE',
@@ -7811,9 +7818,9 @@ async function deleteTemplate(templateId, templateName) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Template deleted');
       loadTemplates();
@@ -7834,9 +7841,9 @@ async function editTemplate(templateId) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.template) {
       closeTemplateLibraryModal();
       openEditTemplateModal(data.template);
@@ -7926,7 +7933,7 @@ function removeEditRecurringTimeSlot(time) {
 // Open Edit Template Modal (Full Broadcast Editor)
 async function openEditTemplateModal(template) {
   window.currentEditTemplate = template;
-  
+
   const idInput = document.getElementById('editTemplateId');
   if (idInput) idInput.value = template.id;
 
@@ -7996,17 +8003,17 @@ async function openEditTemplateModal(template) {
       accountSelect.innerHTML = `<option value="${template.account_id}" selected>${escapeHtml(template.channel_name || 'Current Channel')}</option>`;
     }
   }
-  
+
   // Load title folders and pre-select current folder
   loadEditTemplateTitleFolders(template.title_folder_id || null);
-  
+
   // Load thumbnail folders and pre-select current folder
   loadEditTemplateThumbnailFolders(template.thumbnail_folder !== undefined ? template.thumbnail_folder : null);
-  
+
   // Set recurring enabled
   const recurringEnabled = document.getElementById('editRecurringEnabled');
   if (recurringEnabled) recurringEnabled.checked = template.recurring_enabled || false;
-  
+
   // Show/hide recurring fields
   const container = document.getElementById('editRecurringFieldsContainer');
   if (container) {
@@ -8016,13 +8023,13 @@ async function openEditTemplateModal(template) {
       container.classList.add('hidden');
     }
   }
-  
+
   // Reset pattern radios and set current
   document.querySelectorAll('input[name="editRecurringPattern"]').forEach(radio => radio.checked = false);
   const pattern = template.recurring_pattern || 'daily';
   const patternRadio = document.querySelector(`input[name="editRecurringPattern"][value="${pattern}"]`);
   if (patternRadio) patternRadio.checked = true;
-  
+
   // Set multi-time slots for schedule bertingkat
   window.editRecurringTimesList = [];
   if (template.recurring_time) {
@@ -8030,7 +8037,7 @@ async function openEditTemplateModal(template) {
     window.editRecurringTimesList = rawTimes.filter(t => /^[0-2]?[0-9]:[0-5][0-9]$/.test(t));
   }
   renderEditRecurringTimeChips();
-  
+
   // Reset and set days for weekly
   document.querySelectorAll('input[name="editRecurringDays"]').forEach(cb => cb.checked = false);
   if (template.recurring_days && Array.isArray(template.recurring_days)) {
@@ -8039,7 +8046,7 @@ async function openEditTemplateModal(template) {
       if (checkbox) checkbox.checked = true;
     });
   }
-  
+
   // Show/hide days container based on pattern
   const daysContainer = document.getElementById('editRecurringDaysContainer');
   if (daysContainer) {
@@ -8049,11 +8056,11 @@ async function openEditTemplateModal(template) {
       daysContainer.classList.add('hidden');
     }
   }
-  
+
   // Hide error message
   const daysError = document.getElementById('editRecurringDaysError');
   if (daysError) daysError.classList.add('hidden');
-  
+
   const modal = document.getElementById('editTemplateModal');
   if (modal) {
     modal.classList.remove('hidden');
@@ -8086,19 +8093,19 @@ function editCurrentRecreateTemplate() {
 async function loadEditTemplateTitleFolders(selectedFolderId = null) {
   const select = document.getElementById('editTemplateTitleFolder');
   if (!select) return;
-  
+
   try {
     const response = await fetch('/api/title-folders', {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Clear and rebuild options
     select.innerHTML = '<option value="">-- Semua Judul (Tanpa Filter Folder) --</option>';
-    
+
     if (data.success && data.folders && data.folders.length > 0) {
       data.folders.forEach(folder => {
         const option = document.createElement('option');
@@ -8107,12 +8114,12 @@ async function loadEditTemplateTitleFolders(selectedFolderId = null) {
         select.appendChild(option);
       });
     }
-    
+
     // Pre-select folder if provided
     if (selectedFolderId) {
       select.value = selectedFolderId;
     }
-    
+
     console.log('[loadEditTemplateTitleFolders] Loaded folders, selected:', selectedFolderId);
   } catch (error) {
     console.error('Error loading title folders:', error);
@@ -8124,25 +8131,25 @@ async function loadEditTemplateTitleFolders(selectedFolderId = null) {
 async function loadEditTemplateThumbnailFolders(selectedFolder = null) {
   const select = document.getElementById('editTemplateThumbnailFolder');
   if (!select) return;
-  
+
   try {
     const response = await fetch('/api/thumbnail-folders', {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Clear and rebuild options
     select.innerHTML = '<option value="">-- Tidak ada folder (NULL) --</option>';
-    
+
     // Add root folder option
     const rootOption = document.createElement('option');
     rootOption.value = '__ROOT__';
     rootOption.textContent = '📁 Root (Folder Utama)';
     select.appendChild(rootOption);
-    
+
     if (data.success && data.folders && data.folders.length > 0) {
       data.folders.forEach(folder => {
         const option = document.createElement('option');
@@ -8151,7 +8158,7 @@ async function loadEditTemplateThumbnailFolders(selectedFolder = null) {
         select.appendChild(option);
       });
     }
-    
+
     // Pre-select folder if provided
     if (selectedFolder !== null && selectedFolder !== undefined) {
       if (selectedFolder === '') {
@@ -8162,7 +8169,7 @@ async function loadEditTemplateThumbnailFolders(selectedFolder = null) {
       // Show preview
       onEditTemplateThumbnailFolderChange(select.value);
     }
-    
+
     console.log('[loadEditTemplateThumbnailFolders] Loaded folders, selected:', selectedFolder);
   } catch (error) {
     console.error('Error loading thumbnail folders:', error);
@@ -8174,31 +8181,31 @@ async function loadEditTemplateThumbnailFolders(selectedFolder = null) {
 async function onEditTemplateThumbnailFolderChange(folderValue) {
   const previewContainer = document.getElementById('editTemplateThumbnailFolderPreview');
   const imagesContainer = document.getElementById('editTemplateThumbnailFolderImages');
-  
+
   if (!previewContainer || !imagesContainer) return;
-  
+
   if (!folderValue) {
     previewContainer.classList.add('hidden');
     return;
   }
-  
+
   // Convert __ROOT__ to empty string for API
   const folder = folderValue === '__ROOT__' ? '' : folderValue;
-  
+
   try {
     let url = '/api/thumbnails';
     if (folder) {
       url += `?folder=${encodeURIComponent(folder)}`;
     }
-    
+
     const response = await fetch(url, {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.thumbnails && data.thumbnails.length > 0) {
       previewContainer.classList.remove('hidden');
       imagesContainer.innerHTML = data.thumbnails.slice(0, 5).map((thumb, i) => `
@@ -8221,7 +8228,7 @@ async function onEditTemplateThumbnailFolderChange(folderValue) {
 function toggleEditRecurringFields() {
   const enabled = document.getElementById('editRecurringEnabled').checked;
   const container = document.getElementById('editRecurringFieldsContainer');
-  
+
   if (enabled) {
     container.classList.remove('hidden');
   } else {
@@ -8233,7 +8240,7 @@ function toggleEditRecurringFields() {
 function toggleEditDaysSelection() {
   const pattern = document.querySelector('input[name="editRecurringPattern"]:checked')?.value;
   const daysContainer = document.getElementById('editRecurringDaysContainer');
-  
+
   if (pattern === 'weekly') {
     daysContainer.classList.remove('hidden');
   } else {
@@ -8246,20 +8253,20 @@ const editTemplateForm = document.getElementById('editTemplateForm');
 if (editTemplateForm) {
   editTemplateForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const updateBtn = document.getElementById('updateTemplateBtn');
     const originalText = updateBtn.innerHTML;
     updateBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Menyimpan...';
     updateBtn.disabled = true;
-    
+
     try {
       const templateId = document.getElementById('editTemplateId').value;
       const recurringEnabled = document.getElementById('editRecurringEnabled').checked;
-      
+
       const updateData = {
         recurringEnabled: recurringEnabled
       };
-      
+
       // Full broadcast fields
       const nameInput = document.getElementById('editTemplateNameInput');
       if (nameInput && nameInput.value.trim()) updateData.name = nameInput.value.trim();
@@ -8275,12 +8282,12 @@ if (editTemplateForm) {
 
       const privacySelect = document.getElementById('editTemplatePrivacy');
       if (privacySelect && privacySelect.value) updateData.privacyStatus = privacySelect.value;
-      
+
       // Get title folder ID
       const titleFolderSelect = document.getElementById('editTemplateTitleFolder');
       const titleFolderId = titleFolderSelect ? (titleFolderSelect.value || null) : null;
       updateData.titleFolderId = titleFolderId;
-      
+
       // Get thumbnail folder
       const thumbnailFolderSelect = document.getElementById('editTemplateThumbnailFolder');
       if (thumbnailFolderSelect) {
@@ -8329,9 +8336,9 @@ if (editTemplateForm) {
 
       const editAlteredContent = document.getElementById('editTemplateAlteredContent');
       if (editAlteredContent) updateData.alteredContent = editAlteredContent.checked;
-      
+
       console.log('[editTemplate] Updating full template:', updateData);
-      
+
       if (recurringEnabled) {
         const pattern = document.querySelector('input[name="editRecurringPattern"]:checked')?.value;
         let timesString = '';
@@ -8340,7 +8347,7 @@ if (editTemplateForm) {
         } else {
           timesString = document.getElementById('editRecurringTime')?.value || '';
         }
-        
+
         if (!pattern) {
           showToast('Pilih pola perulangan (Daily atau Weekly)', 'error');
           return;
@@ -8349,20 +8356,20 @@ if (editTemplateForm) {
           showToast('Tambahkan minimal 1 jam untuk jadwal live', 'error');
           return;
         }
-        
+
         updateData.recurringPattern = pattern;
         updateData.recurringTime = timesString;
-        
+
         if (pattern === 'weekly') {
           const days = Array.from(document.querySelectorAll('input[name="editRecurringDays"]:checked'))
             .map(cb => cb.value);
-          
+
           if (days.length === 0) {
             document.getElementById('editRecurringDaysError').classList.remove('hidden');
             showToast('Pilih minimal 1 hari untuk jadwal mingguan', 'error');
             return;
           }
-          
+
           updateData.recurringDays = days;
         } else {
           updateData.recurringDays = null;
@@ -8372,7 +8379,7 @@ if (editTemplateForm) {
         updateData.recurringTime = null;
         updateData.recurringDays = null;
       }
-      
+
       const response = await fetch(`/api/youtube/templates/${templateId}`, {
         method: 'PUT',
         headers: {
@@ -8381,9 +8388,9 @@ if (editTemplateForm) {
         },
         body: JSON.stringify(updateData)
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         showToast('Template & Broadcast berhasil diperbarui!');
         closeEditTemplateModal();
@@ -8415,9 +8422,9 @@ async function createFromTemplate(templateId) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.template) {
       closeTemplateLibraryModal();
       const form = document.getElementById('createBroadcastForm');
@@ -8426,7 +8433,7 @@ async function createFromTemplate(templateId) {
         form.dataset.isTemplate = 'true';
       }
       openCreateBroadcastModal({ isTemplate: true });
-      
+
       // Pre-fill form with template data
       const template = data.template;
       const accountSelect = document.getElementById('accountSelect');
@@ -8450,7 +8457,7 @@ async function createFromTemplate(templateId) {
       document.getElementById('broadcastDescription').value = template.description || '';
       document.getElementById('privacyStatus').value = template.privacy_status || 'unlisted';
       // Note: Category field removed from UI
-      
+
       // Set tags if available
       if (template.tags) {
         loadTagsIntoStudio(template.tags);
@@ -8583,7 +8590,7 @@ async function createFromTemplate(templateId) {
           openThumbnailFolder(template.thumbnail_folder === '' ? null : template.thumbnail_folder);
         }
       }
-      
+
       showToast('Template YouTube berhasil dimuat dengan semua durasi dan media!', 'info');
     } else {
       showToast(data.error || 'Gagal memuat template YouTube', 'error');
@@ -8608,7 +8615,7 @@ function getSelectedBroadcasts() {
   const checkboxes = document.querySelectorAll('.broadcast-checkbox:checked');
   const broadcasts = [];
   const seenIds = new Set();
-  
+
   checkboxes.forEach(cb => {
     try {
       const data = JSON.parse(cb.dataset.broadcast);
@@ -8628,7 +8635,7 @@ function getSelectedBroadcasts() {
 function syncCheckboxes(checkbox) {
   const broadcastId = checkbox.dataset.broadcastId;
   if (!broadcastId) return;
-  
+
   // Find all checkboxes with the same broadcast ID and sync their state
   const allCheckboxes = document.querySelectorAll(`.broadcast-checkbox[data-broadcast-id="${broadcastId}"]`);
   allCheckboxes.forEach(cb => {
@@ -8650,10 +8657,10 @@ function updateSelectionCount() {
       try {
         const d = JSON.parse(cb.dataset.broadcast);
         if (d && d.id) selectedIds.add(String(d.id));
-      } catch (e) {}
+      } catch (e) { }
     }
   });
-  
+
   const allBoxes = document.querySelectorAll('.broadcast-checkbox');
   const allIds = new Set();
   allBoxes.forEach(cb => {
@@ -8664,16 +8671,16 @@ function updateSelectionCount() {
       try {
         const d = JSON.parse(cb.dataset.broadcast);
         if (d && d.id) allIds.add(String(d.id));
-      } catch (e) {}
+      } catch (e) { }
     }
   });
-  
+
   const count = selectedIds.size;
   const total = allIds.size;
-  
+
   const selectionActions = document.getElementById('selectionActions');
   const selectedCount = document.getElementById('selectedCount');
-  
+
   if (count > 0) {
     if (selectionActions) {
       selectionActions.classList.remove('hidden');
@@ -8686,7 +8693,7 @@ function updateSelectionCount() {
       selectionActions.classList.remove('flex');
     }
   }
-  
+
   const masterCb = document.getElementById('selectAllBroadcasts');
   if (masterCb) {
     if (total === 0 || count === 0) {
@@ -8711,12 +8718,12 @@ window.toggleSelectAll = toggleSelectAll;
 // Save selected broadcasts as template
 function saveSelectedAsTemplate() {
   const selected = getSelectedBroadcasts();
-  
+
   if (selected.length === 0) {
     showToast('Please select at least one broadcast', 'error');
     return;
   }
-  
+
   // Open multi-save template modal
   openMultiSaveTemplateModal(selected);
 }
@@ -8851,12 +8858,12 @@ async function deleteSelectedBroadcasts() {
 async function openMultiSaveTemplateModal(broadcasts) {
   // Store broadcasts data
   window.selectedBroadcastsForTemplate = broadcasts;
-  
+
   // Collect folder for each broadcast
   const broadcastFolders = {};
   const streamKeyFolderMapping = {};
   const broadcastsWithoutFolder = [];
-  
+
   console.log('[openMultiSaveTemplateModal] Processing', broadcasts.length, 'broadcasts');
   console.log('[openMultiSaveTemplateModal] Current UI folder:', currentThumbnailFolder);
   console.log('[openMultiSaveTemplateModal] Broadcasts data:', broadcasts.map(b => ({
@@ -8865,15 +8872,15 @@ async function openMultiSaveTemplateModal(broadcasts) {
     streamId: b.streamId,
     streamKey: b.streamKey
   })));
-  
+
   for (const b of broadcasts) {
     console.log(`\n[openMultiSaveTemplateModal] === Checking broadcast: ${b.title} ===`);
     console.log(`[openMultiSaveTemplateModal] Broadcast ID: ${b.id}, Stream ID: ${b.streamId}`);
-    
+
     // Try to get folder from broadcast settings first
     const settings = await getBroadcastSettingsFromServer(b.id, b.accountId);
     console.log(`[openMultiSaveTemplateModal] Broadcast settings:`, settings);
-    
+
     if (settings && settings.thumbnailFolder !== null && settings.thumbnailFolder !== undefined) {
       broadcastFolders[b.id] = settings.thumbnailFolder;
       if (b.streamId) {
@@ -8887,7 +8894,7 @@ async function openMultiSaveTemplateModal(broadcasts) {
         console.log(`[openMultiSaveTemplateModal] Trying stream key mapping for: ${b.streamId}`);
         const folder = await getStreamKeyFolderMappingFromServer(b.streamId);
         console.log(`[openMultiSaveTemplateModal] Stream key mapping result:`, folder);
-        
+
         if (folder !== null && folder !== undefined) {
           broadcastFolders[b.id] = folder;
           streamKeyFolderMapping[b.streamId] = folder;
@@ -8895,7 +8902,7 @@ async function openMultiSaveTemplateModal(broadcasts) {
           console.log(`[openMultiSaveTemplateModal] ✓ Got folder from stream key mapping: "${folder || 'root'}"`);
         }
       }
-      
+
       // Fallback 2: use current UI folder selection
       if (!foundFolder && currentThumbnailFolder !== null) {
         broadcastFolders[b.id] = currentThumbnailFolder;
@@ -8909,15 +8916,15 @@ async function openMultiSaveTemplateModal(broadcasts) {
       }
     }
   }
-  
+
   // Store mapping for form submission
   window.multiTemplateBroadcastFolders = broadcastFolders;
   window.multiTemplateStreamKeyFolderMapping = streamKeyFolderMapping;
-  
+
   console.log('\n[openMultiSaveTemplateModal] === FINAL RESULTS ===');
   console.log('[openMultiSaveTemplateModal] Broadcast folders:', broadcastFolders);
   console.log('[openMultiSaveTemplateModal] Stream key folder mapping:', streamKeyFolderMapping);
-  
+
   // Update preview - show broadcasts with their folders
   const previewEl = document.getElementById('multiTemplatePreview');
   if (previewEl) {
@@ -8926,7 +8933,7 @@ async function openMultiSaveTemplateModal(broadcasts) {
       const hasFolder = folder !== null && folder !== undefined;
       const folderDisplay = hasFolder ? (folder === '' ? '📁 Root' : `📂 ${folder}`) : '⚠️ Belum diset';
       const folderClass = hasFolder ? 'text-green-400' : 'text-yellow-400';
-      
+
       return `
         <div class="flex items-center gap-2 text-xs py-1 border-b border-gray-600/50 last:border-0">
           <span class="text-gray-500 w-4">${i + 1}.</span>
@@ -8935,10 +8942,10 @@ async function openMultiSaveTemplateModal(broadcasts) {
         </div>
       `;
     }).join('');
-    
+
     previewEl.innerHTML = html;
   }
-  
+
   // Show warning if some broadcasts don't have folder
   const warningEl = document.getElementById('multiTemplateFolderWarning');
   const warningTextEl = document.getElementById('multiTemplateFolderWarningText');
@@ -8948,7 +8955,7 @@ async function openMultiSaveTemplateModal(broadcasts) {
   } else if (warningEl) {
     warningEl.classList.add('hidden');
   }
-  
+
   const modal = document.getElementById('multiSaveTemplateModal');
   if (modal) {
     modal.classList.remove('hidden');
@@ -8976,32 +8983,32 @@ const multiSaveTemplateForm = document.getElementById('multiSaveTemplateForm');
 if (multiSaveTemplateForm) {
   multiSaveTemplateForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const saveBtn = document.getElementById('multiSaveTemplateBtn');
     const originalText = saveBtn.innerHTML;
     saveBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Saving...';
     saveBtn.disabled = true;
-    
+
     try {
       const broadcasts = window.selectedBroadcastsForTemplate;
       const templateName = document.getElementById('multiTemplateName').value;
       const broadcastFolders = window.multiTemplateBroadcastFolders || {};
       const streamKeyFolderMapping = window.multiTemplateStreamKeyFolderMapping || {};
-      
+
       if (!broadcasts || broadcasts.length === 0) {
         throw new Error('No broadcasts selected');
       }
-      
+
       // Determine default folder (use first broadcast's folder or null)
       let defaultFolder = null;
       if (broadcasts[0] && broadcastFolders[broadcasts[0].id] !== undefined) {
         defaultFolder = broadcastFolders[broadcasts[0].id];
       }
-      
+
       console.log('[multiSaveTemplate] Broadcast folders:', broadcastFolders);
       console.log('[multiSaveTemplate] Stream key folder mapping:', streamKeyFolderMapping);
       console.log('[multiSaveTemplate] Default folder:', defaultFolder);
-      
+
       // Create template with all broadcast data
       const firstB = broadcasts[0] || {};
       const firstMins = parseInt(firstB.streamDurationMinutes) || parseInt(firstB.stream_duration_minutes) || parseInt(firstB.duration) || 0;
@@ -9050,13 +9057,13 @@ if (multiSaveTemplateForm) {
           };
         })
       };
-      
+
       console.log('[multiSaveTemplate] Saving template:', {
         name: templateData.name,
         broadcastCount: templateData.broadcasts.length,
         broadcasts: templateData.broadcasts.map(b => ({ title: b.title, thumbnailFolder: b.thumbnailFolder }))
       });
-      
+
       const response = await fetch('/api/youtube/templates/multi', {
         method: 'POST',
         headers: {
@@ -9065,9 +9072,9 @@ if (multiSaveTemplateForm) {
         },
         body: JSON.stringify(templateData)
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         showToast(`Template "${templateName}" saved with ${broadcasts.length} broadcast(s)!`);
         closeMultiSaveTemplateModal();
@@ -9093,12 +9100,12 @@ async function recreateFromTemplate(templateId) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.template) {
       closeTemplateLibraryModal();
-      
+
       // Pre-load studio videos so each slot can resolve its own video duration
       if (!Array.isArray(window.allStudioVideos) || window.allStudioVideos.length === 0) {
         try {
@@ -9107,7 +9114,7 @@ async function recreateFromTemplate(templateId) {
           });
           const vData = await resV.json();
           window.allStudioVideos = Array.isArray(vData) ? vData : [];
-        } catch (_) {}
+        } catch (_) { }
       }
 
       // Always use re-create modal (single or multi) so account fallback + stream reuse logic is consistent
@@ -9266,12 +9273,12 @@ window.parseStudioMediaDuration = parseStudioMediaDuration;
 // Open Re-create from Template Modal
 function openRecreateFromTemplateModal(template) {
   window.currentRecreateTemplate = template;
-  
+
   const templateNameEl = document.getElementById('recreateTemplateName');
   if (templateNameEl) {
     templateNameEl.textContent = template.name || 'Template';
   }
-  
+
   // Set account name badge (purely informative, no dropdown)
   const accountNameEl = document.getElementById('recreateTemplateAccountName');
   if (accountNameEl) {
@@ -9293,7 +9300,7 @@ function openRecreateFromTemplateModal(template) {
           window.titleFolders = data.folders;
           renderRecreateSlotList();
         }
-      }).catch(() => {});
+      }).catch(() => { });
   }
 
   const createBtn = document.getElementById('recreateBtn');
@@ -9322,7 +9329,7 @@ function openRecreateFromTemplateModal(template) {
         if (Array.isArray(parsed) && parsed[itemIndex]) {
           return parsed[itemIndex].description || '';
         }
-      } catch (_) {}
+      } catch (_) { }
     }
     return typeof descInput === 'string' ? descInput : '';
   };
@@ -9339,7 +9346,7 @@ function openRecreateFromTemplateModal(template) {
           const parsed = JSON.parse(template.recurring_time);
           if (Array.isArray(parsed)) rawTimes = parsed.map(t => String(t).trim());
         }
-      } catch (_) {}
+      } catch (_) { }
       if (rawTimes.length === 0) {
         rawTimes = template.recurring_time.split(/[\s,]+/);
       }
@@ -9357,7 +9364,7 @@ function openRecreateFromTemplateModal(template) {
   if (Array.isArray(template.broadcasts) && template.broadcasts.length > 0) {
     // Multi-broadcast template: initialize each broadcast as an independent group
     template.broadcasts.forEach((b, i) => {
-      const scheduledTimeStr = recurringTimes[i] 
+      const scheduledTimeStr = recurringTimes[i]
         ? parseSlotTime(recurringTimes[i], 15 + i * 30)
         : parseSlotTime(null, 15 + i * 30);
       const timeOnlyStr = recurringTimes[i] || (scheduledTimeStr && scheduledTimeStr.includes('T') ? scheduledTimeStr.split('T')[1].slice(0, 5) : '13:00');
@@ -9528,7 +9535,7 @@ function openRecreateFromTemplateModal(template) {
   // Render slots list
   syncRecreateSlotsFromGroups();
   renderRecreateSlotList();
-  
+
   // Load title rotation settings and check if enabled
   try {
     loadRecreateTitleRotationPreview();
@@ -9710,7 +9717,7 @@ function formatIndonesianFullDate(dtStr) {
     if (!isNaN(d.getTime())) {
       return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
     }
-  } catch (_) {}
+  } catch (_) { }
   return String(dtStr).slice(0, 10);
 }
 window.formatIndonesianFullDate = formatIndonesianFullDate;
@@ -9773,8 +9780,8 @@ function renderRecreateSlotList() {
 
   const createBtnText = document.getElementById('recreateBtnText');
   if (createBtnText) {
-    createBtnText.textContent = totalSlots > 1 
-      ? `Buat ${totalSlots} Siaran Terjadwal` 
+    createBtnText.textContent = totalSlots > 1
+      ? `Buat ${totalSlots} Siaran Terjadwal`
       : 'Buat Siaran Terjadwal';
   }
 
@@ -9910,26 +9917,26 @@ function renderRecreateSlotList() {
 
       // Title & Title Rotation resolution for this exact slot
       const isSlotRotated = Boolean(
-        t.useTitleRotation !== false && 
-        !t.customTitle && 
-        group.useTitleRotation !== false && 
+        t.useTitleRotation !== false &&
+        !t.customTitle &&
+        group.useTitleRotation !== false &&
         !group.customTitle &&
-        Array.isArray(window.recreateNextTitles) && 
-        window.recreateNextTitles[slotGlobalIdx] && 
+        Array.isArray(window.recreateNextTitles) &&
+        window.recreateNextTitles[slotGlobalIdx] &&
         window.recreateNextTitles[slotGlobalIdx].title
       );
       const slotRotatedTitle = isSlotRotated ? window.recreateNextTitles[slotGlobalIdx].title : null;
       const isSlotCustom = Boolean(t.customTitle && t.title);
-      const currentSlotTitle = isSlotCustom 
-        ? t.title 
+      const currentSlotTitle = isSlotCustom
+        ? t.title
         : (slotRotatedTitle || t.title || (timeIndex === 0 ? group.title : null) || originalTitle);
 
       // Title folder resolution
       const resolvedFolderId = (t.titleFolderId !== undefined && t.titleFolderId !== null && t.titleFolderId !== '__KEEP__')
         ? t.titleFolderId
         : ((group.titleFolderId !== undefined && group.titleFolderId !== null && group.titleFolderId !== '__KEEP__')
-           ? group.titleFolderId
-           : (template.title_folder_id || null));
+          ? group.titleFolderId
+          : (template.title_folder_id || null));
       let folderName = '';
       if (resolvedFolderId && Array.isArray(window.titleFolders)) {
         const f = window.titleFolders.find(x => String(x.id) === String(resolvedFolderId));
@@ -9954,8 +9961,8 @@ function renderRecreateSlotList() {
       const resolvedThumbFolder = (t.thumbnailFolder !== undefined && t.thumbnailFolder !== null && t.thumbnailFolder !== '__KEEP__')
         ? (t.thumbnailFolder === '__ROOT__' ? '' : t.thumbnailFolder)
         : ((group.thumbnailFolder !== undefined && group.thumbnailFolder !== null && group.thumbnailFolder !== '__KEEP__')
-           ? (group.thumbnailFolder === '__ROOT__' ? '' : group.thumbnailFolder)
-           : (template.thumbnail_folder !== undefined ? template.thumbnail_folder : null));
+          ? (group.thumbnailFolder === '__ROOT__' ? '' : group.thumbnailFolder)
+          : (template.thumbnail_folder !== undefined ? template.thumbnail_folder : null));
 
       let thumbnailBadgeHtml = '';
       const pinnedPath = t.pinnedThumbnail || group.pinnedThumbnail;
@@ -10388,7 +10395,7 @@ function renderRecreateSlotList() {
 function getGroupStreamDurationMinutes(groupIndex) {
   if (!window.recreateBroadcastGroups || !window.recreateBroadcastGroups[groupIndex]) return 60;
   const group = window.recreateBroadcastGroups[groupIndex];
-  
+
   let durH = parseInt(group.durationHours, 10) || 0;
   let durM = parseInt(group.durationMinutes, 10) || 0;
   let durTotal = group.streamDurationMinutes !== undefined ? parseInt(group.streamDurationMinutes, 10) : ((durH * 60) + durM);
@@ -10860,7 +10867,7 @@ function openRecreateDateTimePicker(container) {
     try {
       input.showPicker();
       return;
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 window.openRecreateDateTimePicker = openRecreateDateTimePicker;
@@ -11107,7 +11114,7 @@ async function openRecreateGroupFullEditor(groupIndex, timeIndex = 0) {
 
   const tIdxInput = document.getElementById('recreateSlotEditTimeIndex');
   if (tIdxInput) tIdxInput.value = tIdx;
-  
+
   const headerTitle = document.getElementById('recreateSlotEditHeaderTitle');
   if (headerTitle) {
     const totalTimes = (group.times || []).length;
@@ -11138,8 +11145,8 @@ async function openRecreateGroupFullEditor(groupIndex, timeIndex = 0) {
   }
 
   // 1b. Folder Tujuan Judul (Title Folder)
-  const activeTitleFolder = timeSlot.titleFolderId !== undefined 
-    ? timeSlot.titleFolderId 
+  const activeTitleFolder = timeSlot.titleFolderId !== undefined
+    ? timeSlot.titleFolderId
     : (group.titleFolderId !== undefined ? group.titleFolderId : (template.title_folder_id || '__KEEP__'));
   loadRecreateSlotTitleFolders(activeTitleFolder);
 
@@ -11159,14 +11166,14 @@ async function openRecreateGroupFullEditor(groupIndex, timeIndex = 0) {
   const durMInput = document.getElementById('recreateSlotEditDurationMinutes');
   const loopToggle = document.getElementById('recreateSlotEditLoopToggle');
 
-  let h = timeSlot.durationHours !== undefined 
-    ? parseInt(timeSlot.durationHours, 10) 
+  let h = timeSlot.durationHours !== undefined
+    ? parseInt(timeSlot.durationHours, 10)
     : (group.durationHours !== undefined ? parseInt(group.durationHours, 10) : 0);
-  let m = timeSlot.durationMinutes !== undefined 
-    ? parseInt(timeSlot.durationMinutes, 10) 
+  let m = timeSlot.durationMinutes !== undefined
+    ? parseInt(timeSlot.durationMinutes, 10)
     : (group.durationMinutes !== undefined ? parseInt(group.durationMinutes, 10) : 0);
-  let totalM = timeSlot.streamDurationMinutes !== undefined 
-    ? parseInt(timeSlot.streamDurationMinutes, 10) 
+  let totalM = timeSlot.streamDurationMinutes !== undefined
+    ? parseInt(timeSlot.streamDurationMinutes, 10)
     : (group.streamDurationMinutes !== undefined ? parseInt(group.streamDurationMinutes, 10) : ((h * 60) + m));
 
   // If slot duration is 0 and it has a video, resolve from video
@@ -11195,7 +11202,7 @@ async function openRecreateGroupFullEditor(groupIndex, timeIndex = 0) {
       m = parentTotal % 60;
     }
   }
-  const isLoop = timeSlot.loopVideo !== undefined 
+  const isLoop = timeSlot.loopVideo !== undefined
     ? (timeSlot.loopVideo !== false && timeSlot.loopVideo !== 0 && timeSlot.loopVideo !== '0')
     : (group.loopVideo !== undefined ? (group.loopVideo !== false && group.loopVideo !== 0 && group.loopVideo !== '0') : (template.loop_video !== false));
 
@@ -11720,7 +11727,7 @@ function saveRecreateSlotFullEdit() {
       } else {
         finalFolder = tfVal || null;
       }
-      
+
       // Bind folder to this slot AND group defaults so all subsequent slots bind to this folder!
       if (timeSlot) timeSlot.titleFolderId = finalFolder;
       group.titleFolderId = finalFolder;
@@ -11961,11 +11968,11 @@ function closeRecreateFromTemplateModal() {
   window.recreateBroadcastGroups = [];
   window.recreateSlots = [];
   window.recreateUseTitleRotation = false;
-  
+
   // Reset title rotation checkbox
   const checkbox = document.getElementById('recreateUseTitleRotation');
   if (checkbox) checkbox.checked = false;
-  
+
   const preview = document.getElementById('recreateTitleRotationPreview');
   if (preview) preview.classList.add('hidden');
 
@@ -12393,17 +12400,17 @@ window.loadRecreateRecurringSettings = loadRecreateRecurringSettings;
  */
 async function toggleRecreateTitleRotation(enabled) {
   window.recreateUseTitleRotation = enabled;
-  
+
   const preview = document.getElementById('recreateTitleRotationPreview');
   if (enabled) {
     if (preview) preview.classList.remove('hidden');
     await loadRecreateTitleRotationPreview();
-    
+
     // Update broadcast list to show rotated titles
     updateRecreateBroadcastTitles();
   } else {
     if (preview) preview.classList.add('hidden');
-    
+
     // Reset to original titles
     resetRecreateBroadcastTitles();
   }
@@ -12730,7 +12737,7 @@ const recreateFromTemplateForm = document.getElementById('recreateFromTemplateFo
 if (recreateFromTemplateForm) {
   recreateFromTemplateForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     if (window._isRecreatingBroadcast) {
       console.warn('[recreate] Already creating broadcast, ignoring duplicate submit');
       return;
@@ -12741,13 +12748,13 @@ if (recreateFromTemplateForm) {
     const originalText = createBtn.innerHTML;
     createBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Creating...';
     createBtn.disabled = true;
-    
+
     try {
       const template = window.currentRecreateTemplate;
       const patternInput = document.getElementById('recreateRecurringPatternInput');
       const patternVal = patternInput ? patternInput.value : 'none';
       const isRecurring = (patternVal === 'daily' || patternVal === 'weekly');
-      
+
       // Collect selected recurring days if weekly
       let selectedWeeklyDays = [];
       if (patternVal === 'weekly') {
@@ -12839,11 +12846,11 @@ if (recreateFromTemplateForm) {
       const schedules = broadcastsToCreate.map(b => b.scheduleTime);
 
       const hasRotatedTitles = Boolean(window.recreateNextTitles && window.recreateNextTitles.length > 0);
-      
+
       console.log('[recreate] Template stream_key_folder_mapping:', template.stream_key_folder_mapping);
       console.log('[recreate] Slots count:', slots.length, 'Schedules count:', schedules.length);
       console.log('[recreate] Has rotated titles available:', hasRotatedTitles);
-      
+
       // Validate collision before submit to prevent YouTube stream key errors
       for (let gIdx = 0; gIdx < groups.length; gIdx++) {
         const grp = groups[gIdx];
@@ -12871,7 +12878,7 @@ if (recreateFromTemplateForm) {
         window._isRecreatingBroadcast = false;
         return;
       }
-      
+
       // Account ID: directly use saved template account ID
       const accountId = template.account_id;
       if (!accountId) {
@@ -12879,19 +12886,19 @@ if (recreateFromTemplateForm) {
         return;
       }
       console.log('[recreate] Using saved template account ID:', accountId);
-      
+
       // Fetch account stream IDs once, so we only reuse template streamId when still available
       const reusableStreamIds = await fetchStreamIdsForAccount(accountId);
 
       // Create broadcasts one by one for each slot
       const results = { total: slots.length, success: 0, failed: 0, errors: [] };
       const usedTitleIds = []; // Track used title IDs for incrementing use count
-      
+
       for (let i = 0; i < slots.length; i++) {
         const slot = slots[i];
         const schedule = schedules[i];
         const slotAccountId = slot.accountId || accountId;
-        
+
         // Determine title - use rotated title if enabled (unless manually edited or rotation disabled for this slot)
         let finalTitle = slot.title || template.title;
         if (!slot.customTitle && slot.useTitleRotation !== false && hasRotatedTitles && window.recreateNextTitles[i]) {
@@ -12899,7 +12906,7 @@ if (recreateFromTemplateForm) {
           usedTitleIds.push(window.recreateNextTitles[i].id);
           console.log(`[recreate] Slot ${i + 1} using rotated title: "${finalTitle}"`);
         }
-        
+
         try {
           const formData = new FormData();
           formData.append('accountId', slotAccountId);
@@ -12916,7 +12923,7 @@ if (recreateFromTemplateForm) {
           if (finalTitleFolderId) {
             formData.append('titleFolderId', finalTitleFolderId);
           }
-          
+
           // IMPORTANT: Always enable auto-start when re-creating from template
           formData.append('enableAutoStart', 'true');
           formData.append('enableAutoStop', 'false');
@@ -12936,8 +12943,8 @@ if (recreateFromTemplateForm) {
             durationMinutes = totalSlotMinutes % 60;
           }
 
-          const isLoop = (slot.loopVideo !== undefined) 
-            ? (slot.loopVideo !== false && slot.loopVideo !== 0 && slot.loopVideo !== '0') 
+          const isLoop = (slot.loopVideo !== undefined)
+            ? (slot.loopVideo !== false && slot.loopVideo !== 0 && slot.loopVideo !== '0')
             : (template.loop_video !== false && template.loop_video !== 0 && template.loop_video !== '0');
 
           formData.append('streamDurationHours', String(durationHours || 0));
@@ -12981,12 +12988,12 @@ if (recreateFromTemplateForm) {
           if (audioId) {
             formData.append('audioId', String(audioId));
           }
-          
+
           const tags = slot.tags || template.tags;
           if (tags && tags.length > 0) {
             formData.append('tags', typeof tags === 'string' ? tags : JSON.stringify(tags));
           }
-          
+
           // Stream ID / Stream Key reuse: pass both candidateStreamId and candidateStreamKey
           const candidateStreamId = slot.streamId !== undefined ? slot.streamId : template.stream_id;
           const candidateStreamKey = slot.streamKey !== undefined ? slot.streamKey : (template.stream_key || '');
@@ -12998,14 +13005,14 @@ if (recreateFromTemplateForm) {
             formData.append('streamKey', candidateStreamKey);
           }
           console.log('[recreate] Reusing stream credentials:', { streamId: candidateStreamId, streamKey: candidateStreamKey ? '***' : 'none' });
-          
+
           // Determine thumbnail folder - priority:
           // 1. Slot-specific thumbnailFolder (jika diubah di Edit Full)
           // 2. Stream key folder mapping
           // 3. Template thumbnail_folder
           // 4. Default to root folder ('') for rotation
           let thumbnailFolder = '';
-          
+
           if (slot.thumbnailFolder !== null && slot.thumbnailFolder !== undefined && slot.thumbnailFolder !== '__KEEP__') {
             thumbnailFolder = (slot.thumbnailFolder === '__ROOT__' ? '' : slot.thumbnailFolder);
           } else if (candidateStreamId && template.stream_key_folder_mapping && template.stream_key_folder_mapping[candidateStreamId] !== undefined) {
@@ -13013,7 +13020,7 @@ if (recreateFromTemplateForm) {
           } else if (template.thumbnail_folder !== null && template.thumbnail_folder !== undefined) {
             thumbnailFolder = template.thumbnail_folder;
           }
-          
+
           formData.append('thumbnailFolder', thumbnailFolder);
 
           const slotRotatedThumb = (window.recreateNextThumbnails && window.recreateNextThumbnails[i]) ? window.recreateNextThumbnails[i] : null;
@@ -13037,7 +13044,7 @@ if (recreateFromTemplateForm) {
             formData.append('thumbnailPath', slot.thumbnailPath);
             console.log('[recreate] Forwarding fallback thumbnailPath:', slot.thumbnailPath);
           }
-          
+
           const response = await fetch('/api/youtube/broadcasts', {
             method: 'POST',
             headers: {
@@ -13045,9 +13052,9 @@ if (recreateFromTemplateForm) {
             },
             body: formData
           });
-          
+
           const data = await response.json();
-          
+
           if (data.success) {
             results.success++;
           } else {
@@ -13059,7 +13066,7 @@ if (recreateFromTemplateForm) {
           results.errors.push({ title: finalTitle, error: err.message });
         }
       }
-      
+
       // If title rotation was used and broadcasts were created successfully, update use counts and rotation index
       if (results.success > 0 && usedTitleIds.length > 0) {
         try {
@@ -13070,10 +13077,10 @@ if (recreateFromTemplateForm) {
               headers: { 'X-CSRF-Token': getCsrfToken() }
             });
           }
-          
+
           // Update rotation index to the next position after all used titles
           const newRotationIndex = window.recreateFinalNextIndex || 0;
-          
+
           await fetch('/api/title-rotation/update-index', {
             method: 'POST',
             headers: {
@@ -13082,7 +13089,7 @@ if (recreateFromTemplateForm) {
             },
             body: JSON.stringify({ newIndex: newRotationIndex })
           });
-          
+
           console.log('[recreate] Updated user title rotation index to:', newRotationIndex);
 
           // Channel isolation: also update template title_index
@@ -13129,7 +13136,7 @@ if (recreateFromTemplateForm) {
           console.warn('[recreate] Failed to update template thumbnail_index:', thumbRotErr);
         }
       }
-      
+
       // If account was changed and broadcasts were created successfully, update template
       if (results.success > 0 && accountId !== template.account_id) {
         try {
@@ -13146,7 +13153,7 @@ if (recreateFromTemplateForm) {
           console.error('[recreate] Failed to update template account:', err);
         }
       }
-      
+
       // Save / Update recurring schedule for this template
       if (template && template.id) {
         const patternInput = document.getElementById('recreateRecurringPatternInput');
@@ -13205,7 +13212,7 @@ if (recreateFromTemplateForm) {
       }
 
       closeRecreateFromTemplateModal();
-      
+
       // Show results
       if (results.failed === 0) {
         showToast(`Berhasil menjadwalkan ${results.success} siaran dari template!`);
@@ -13216,14 +13223,14 @@ if (recreateFromTemplateForm) {
         showToast(`Gagal menjadwalkan siaran (${results.failed}/${results.total} gagal)${detailedMsg}`, 'error');
         console.error('Failed broadcasts:', results.errors);
       }
-      
+
       if (typeof window.refreshStudioAndControlRoom === 'function') {
         window.refreshStudioAndControlRoom();
       } else {
         if (typeof window.loadStreams === 'function') window.loadStreams();
         if (typeof refreshBroadcasts === 'function') refreshBroadcasts({ silent: true });
       }
-      
+
     } catch (error) {
       console.error('Error:', error);
       showToast('An error occurred', 'error');
@@ -13243,7 +13250,7 @@ if (recreateFromTemplateForm) {
 function toggleRecurringFields() {
   const enabled = document.getElementById('templateRecurringEnabled').checked;
   const container = document.getElementById('recurringFieldsContainer');
-  
+
   if (enabled) {
     container.classList.remove('hidden');
     // Set default pattern to daily if none selected
@@ -13260,7 +13267,7 @@ function toggleRecurringFields() {
 function toggleDaysSelection() {
   const pattern = document.querySelector('input[name="recurringPattern"]:checked')?.value;
   const daysContainer = document.getElementById('recurringDaysContainer');
-  
+
   if (pattern === 'weekly') {
     daysContainer.classList.remove('hidden');
   } else {
@@ -13273,7 +13280,7 @@ function toggleDaysSelection() {
 // Get recurring data from form
 function getRecurringDataFromForm() {
   const enabled = document.getElementById('templateRecurringEnabled').checked;
-  
+
   if (!enabled) {
     return {
       recurring_enabled: false,
@@ -13282,13 +13289,13 @@ function getRecurringDataFromForm() {
       recurring_days: null
     };
   }
-  
+
   const pattern = document.querySelector('input[name="recurringPattern"]:checked')?.value;
   const time = document.getElementById('templateRecurringTime').value;
-  const days = pattern === 'weekly' 
+  const days = pattern === 'weekly'
     ? Array.from(document.querySelectorAll('input[name="recurringDays"]:checked')).map(cb => cb.value)
     : null;
-  
+
   return {
     recurring_enabled: true,
     recurring_pattern: pattern,
@@ -13300,22 +13307,22 @@ function getRecurringDataFromForm() {
 // Validate recurring configuration
 function validateRecurringConfig() {
   const enabled = document.getElementById('templateRecurringEnabled').checked;
-  
+
   if (!enabled) return true;
-  
+
   const pattern = document.querySelector('input[name="recurringPattern"]:checked')?.value;
   const time = document.getElementById('templateRecurringTime').value;
-  
+
   if (!pattern) {
     showToast('Please select a recurring pattern', 'error');
     return false;
   }
-  
+
   if (!time) {
     showToast('Please set a recurring time', 'error');
     return false;
   }
-  
+
   if (pattern === 'weekly') {
     const days = document.querySelectorAll('input[name="recurringDays"]:checked');
     if (days.length === 0) {
@@ -13325,30 +13332,30 @@ function validateRecurringConfig() {
     }
     document.getElementById('recurringDaysError').classList.add('hidden');
   }
-  
+
   return true;
 }
 
 // Populate recurring fields in form (for editing)
 function populateRecurringFields(template) {
   const enabledCheckbox = document.getElementById('templateRecurringEnabled');
-  
+
   if (template.recurring_enabled) {
     enabledCheckbox.checked = true;
     toggleRecurringFields();
-    
+
     // Set pattern
     const patternRadio = document.querySelector(`input[name="recurringPattern"][value="${template.recurring_pattern}"]`);
     if (patternRadio) {
       patternRadio.checked = true;
       toggleDaysSelection();
     }
-    
+
     // Set time
     if (template.recurring_time) {
       document.getElementById('templateRecurringTime').value = template.recurring_time;
     }
-    
+
     // Set days for weekly
     if (template.recurring_pattern === 'weekly' && template.recurring_days) {
       const days = Array.isArray(template.recurring_days) ? template.recurring_days : [];
@@ -13379,10 +13386,10 @@ async function runTemplateNow(templateId, templateName) {
   if (!confirm(`Run schedule for "${templateName}" now?\n\nThis will create broadcast(s) immediately.`)) {
     return;
   }
-  
+
   try {
     showToast('Running schedule...', 'info');
-    
+
     const response = await fetch(`/api/youtube/templates/${templateId}/run-now`, {
       method: 'POST',
       headers: {
@@ -13390,9 +13397,9 @@ async function runTemplateNow(templateId, templateName) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Broadcast(s) created successfully!');
       setTimeout(() => { window.location.href = '/dashboard?tab=broadcasts'; }, 1500);
@@ -13416,9 +13423,9 @@ async function toggleTemplateRecurring(templateId, currentEnabled) {
       },
       body: JSON.stringify({ enabled: !currentEnabled })
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast(data.recurring_enabled ? 'Recurring enabled' : 'Recurring disabled');
       loadTemplates(); // Refresh list
@@ -13434,13 +13441,13 @@ async function toggleTemplateRecurring(templateId, currentEnabled) {
 // Format next run time for display
 function formatNextRun(nextRunAt) {
   if (!nextRunAt) return 'Not scheduled';
-  
+
   const date = new Date(nextRunAt);
   const now = new Date();
   const diffMs = date - now;
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  
+
   if (diffMs < 0) return 'Overdue';
   if (diffHours < 24) {
     return `Today at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
@@ -13448,8 +13455,8 @@ function formatNextRun(nextRunAt) {
   if (diffDays === 1) {
     return `Tomorrow at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   }
-  return date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + 
-         ` at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  return date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) +
+    ` at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 // Format recurring pattern for display
@@ -13481,18 +13488,18 @@ let importBackupData = null;
 async function exportTemplates() {
   try {
     showToast('Exporting templates...', 'info');
-    
+
     // Trigger download via API
     const response = await fetch('/api/youtube/templates/export', {
       method: 'GET',
       credentials: 'same-origin'
     });
-    
+
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.error || 'Export failed');
     }
-    
+
     // Get filename from Content-Disposition header or generate one
     const contentDisposition = response.headers.get('Content-Disposition');
     let filename = 'templates-backup.json';
@@ -13500,7 +13507,7 @@ async function exportTemplates() {
       const match = contentDisposition.match(/filename="(.+)"/);
       if (match) filename = match[1];
     }
-    
+
     // Create blob and download
     const blob = await response.blob();
     const url = window.URL.createObjectURL(blob);
@@ -13511,7 +13518,7 @@ async function exportTemplates() {
     a.click();
     window.URL.revokeObjectURL(url);
     document.body.removeChild(a);
-    
+
     showToast('Templates exported successfully', 'success');
   } catch (error) {
     console.error('Error exporting templates:', error);
@@ -13532,7 +13539,7 @@ function openImportTemplateModal() {
   document.getElementById('importOptions').classList.add('hidden');
   document.getElementById('confirmImportBtn').disabled = true;
   document.getElementById('skipDuplicates').checked = true;
-  
+
   const modal = document.getElementById('importTemplateModal');
   if (modal) {
     modal.classList.remove('hidden');
@@ -13558,50 +13565,50 @@ function closeImportTemplateModal() {
 function previewImportFile(input) {
   const file = input.files[0];
   if (!file) return;
-  
+
   // Show filename
   document.getElementById('importFileName').textContent = file.name;
   document.getElementById('importFileName').classList.remove('hidden');
-  
+
   // Hide previous states
   document.getElementById('importPreview').classList.add('hidden');
   document.getElementById('importError').classList.add('hidden');
   document.getElementById('importOptions').classList.add('hidden');
   document.getElementById('confirmImportBtn').disabled = true;
-  
+
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = function (e) {
     try {
       const data = JSON.parse(e.target.result);
-      
+
       // Validate format
       if (!data.metadata || !Array.isArray(data.templates)) {
         showImportError('Invalid backup format: missing metadata or templates array');
         return;
       }
-      
+
       // Store data for import
       importBackupData = data;
-      
+
       // Show preview
       document.getElementById('importTemplateCount').textContent = data.templates.length;
-      document.getElementById('importExportDate').textContent = data.metadata.exportDate 
-        ? new Date(data.metadata.exportDate).toLocaleString() 
+      document.getElementById('importExportDate').textContent = data.metadata.exportDate
+        ? new Date(data.metadata.exportDate).toLocaleString()
         : 'Unknown';
-      
+
       document.getElementById('importPreview').classList.remove('hidden');
       document.getElementById('importOptions').classList.remove('hidden');
       document.getElementById('confirmImportBtn').disabled = false;
-      
+
     } catch (parseError) {
       showImportError('Invalid JSON file: ' + parseError.message);
     }
   };
-  
-  reader.onerror = function() {
+
+  reader.onerror = function () {
     showImportError('Failed to read file');
   };
-  
+
   reader.readAsText(file);
 }
 
@@ -13623,44 +13630,44 @@ async function confirmImportTemplates() {
     showToast('No valid file selected', 'error');
     return;
   }
-  
+
   const confirmBtn = document.getElementById('confirmImportBtn');
   const originalText = confirmBtn.innerHTML;
-  
+
   try {
     // Show loading state
     confirmBtn.disabled = true;
     confirmBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Importing...';
-    
+
     const skipDuplicates = document.getElementById('skipDuplicates').checked;
-    
+
     // Create form data
     const formData = new FormData();
     const blob = new Blob([JSON.stringify(importBackupData)], { type: 'application/json' });
     formData.append('file', blob, 'import.json');
     formData.append('skipDuplicates', skipDuplicates);
-    
+
     const response = await fetch('/api/youtube/templates/import', {
       method: 'POST',
       credentials: 'same-origin',
       body: formData
     });
-    
+
     const result = await response.json();
-    
+
     if (!response.ok) {
       throw new Error(result.error || 'Import failed');
     }
-    
+
     // Close import modal
     closeImportTemplateModal();
-    
+
     // Show results
     showImportResults(result.results);
-    
+
     // Refresh template list
     loadTemplates();
-    
+
   } catch (error) {
     console.error('Error importing templates:', error);
     showToast(error.message || 'Failed to import templates', 'error');
@@ -13676,25 +13683,25 @@ async function confirmImportTemplates() {
 function showImportResults(results) {
   document.getElementById('importedCount').textContent = results.imported || 0;
   document.getElementById('skippedCount').textContent = results.skipped || 0;
-  
+
   const errorsList = document.getElementById('importErrorsList');
   const errorsContent = document.getElementById('importErrorsContent');
-  
+
   if (results.errors && results.errors.length > 0) {
-    errorsContent.innerHTML = results.errors.map(err => 
+    errorsContent.innerHTML = results.errors.map(err =>
       `<p class="text-yellow-400">${escapeHtml(err)}</p>`
     ).join('');
     errorsList.classList.remove('hidden');
   } else {
     errorsList.classList.add('hidden');
   }
-  
+
   const modal = document.getElementById('importResultModal');
   if (modal) {
     modal.classList.remove('hidden');
     modal.style.display = 'block';
   }
-  
+
   // Show toast based on results
   if (results.imported > 0) {
     showToast(`Successfully imported ${results.imported} template(s)`, 'success');
@@ -13734,15 +13741,15 @@ window.editThumbnailFile = null;
 function previewEditThumbnail(input) {
   console.log('[previewEditThumbnail] Called, input:', input);
   console.log('[previewEditThumbnail] Files:', input.files);
-  
+
   const file = input.files[0];
   if (!file) {
     console.log('[previewEditThumbnail] No file selected');
     return;
   }
-  
+
   console.log('[previewEditThumbnail] File selected:', file.name, file.type, file.size);
-  
+
   // Validate file type
   const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
   if (!allowedTypes.includes(file.type)) {
@@ -13750,21 +13757,21 @@ function previewEditThumbnail(input) {
     input.value = '';
     return;
   }
-  
+
   // Validate file size (max 2MB)
   if (file.size > 2 * 1024 * 1024) {
     showToast('File too large. Maximum size is 2MB', 'error');
     input.value = '';
     return;
   }
-  
+
   // Store file in global variable
   window.editThumbnailFile = file;
   console.log('[previewEditThumbnail] File stored in window.editThumbnailFile:', window.editThumbnailFile.name);
-  
+
   // Show preview
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = function (e) {
     const preview = document.getElementById('editThumbnailPreview');
     if (preview) {
       preview.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`;
@@ -13772,7 +13779,7 @@ function previewEditThumbnail(input) {
     }
   };
   reader.readAsDataURL(file);
-  
+
   showToast('Thumbnail selected. Click "Update Broadcast" to save.', 'info');
 }
 
@@ -13785,20 +13792,20 @@ function previewEditThumbnail(input) {
 async function uploadEditThumbnail(broadcastId, accountId) {
   console.log('[uploadEditThumbnail] Called with broadcastId:', broadcastId, 'accountId:', accountId);
   console.log('[uploadEditThumbnail] window.editThumbnailFile:', window.editThumbnailFile);
-  
+
   if (!window.editThumbnailFile) {
     console.log('[uploadEditThumbnail] No file to upload, returning true');
     return true; // No file to upload
   }
-  
+
   try {
     console.log('[uploadEditThumbnail] Creating FormData...');
     const formData = new FormData();
     formData.append('thumbnail', window.editThumbnailFile);
     formData.append('accountId', accountId);
-    
+
     console.log('[uploadEditThumbnail] Sending request to /api/youtube/broadcasts/' + broadcastId + '/thumbnail');
-    
+
     const response = await fetch(`/api/youtube/broadcasts/${broadcastId}/thumbnail`, {
       method: 'POST',
       headers: {
@@ -13807,17 +13814,17 @@ async function uploadEditThumbnail(broadcastId, accountId) {
       },
       body: formData
     });
-    
+
     console.log('[uploadEditThumbnail] Response status:', response.status);
-    
+
     const data = await response.json();
     console.log('[uploadEditThumbnail] Response data:', data);
-    
+
     if (!data.success) {
       console.error('[uploadEditThumbnail] Upload failed:', data.error);
       return false;
     }
-    
+
     // Save to local gallery for history (only if not already from history)
     if (!window.editThumbnailFromHistory) {
       console.log('[uploadEditThumbnail] Saving to local gallery...');
@@ -13825,7 +13832,7 @@ async function uploadEditThumbnail(broadcastId, accountId) {
     } else {
       console.log('[uploadEditThumbnail] Thumbnail from history, skipping gallery save');
     }
-    
+
     console.log('[uploadEditThumbnail] Upload successful!');
     return true;
   } catch (error) {
@@ -13841,7 +13848,7 @@ async function saveToThumbnailHistory(file) {
   try {
     const formData = new FormData();
     formData.append('thumbnail', file);
-    
+
     const response = await fetch('/api/thumbnails', {
       method: 'POST',
       headers: {
@@ -13849,7 +13856,7 @@ async function saveToThumbnailHistory(file) {
       },
       body: formData
     });
-    
+
     const data = await response.json();
     if (data.success) {
       console.log('[saveToThumbnailHistory] Saved to gallery');
@@ -13871,19 +13878,19 @@ let currentEditThumbnailFolder = null;
 async function loadEditThumbnailFolders() {
   const select = document.getElementById('editThumbnailFolderSelect');
   if (!select) return null;
-  
+
   try {
     const response = await fetch('/api/thumbnail-folders', {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Clear dropdown - NO ROOT option
     select.innerHTML = '';
-    
+
     if (data.success && data.folders && data.folders.length > 0) {
       // Add all folders
       data.folders.forEach(folder => {
@@ -13892,11 +13899,11 @@ async function loadEditThumbnailFolders() {
         option.textContent = folder.name;
         select.appendChild(option);
       });
-      
+
       // Return first folder name as default
       return data.folders[0].name;
     }
-    
+
     return null;
   } catch (error) {
     console.error('[loadEditThumbnailFolders] Error:', error);
@@ -13911,23 +13918,23 @@ async function loadEditThumbnailFolder(folderName = null) {
   // Use the exact value passed - don't convert empty string to null
   // Empty string means root folder, null means no folder selected
   currentEditThumbnailFolder = folderName !== null && folderName !== undefined ? folderName : null;
-  
+
   console.log('[loadEditThumbnailFolder] Setting currentEditThumbnailFolder to:', currentEditThumbnailFolder === '' ? '(root)' : currentEditThumbnailFolder);
-  
+
   // Auto-bind folder to stream key (automatic binding)
   autoBindEditFolderToStreamKey(folderName);
-  
+
   const gallery = document.getElementById('editThumbnailGallery');
   const loading = document.getElementById('editThumbnailGalleryLoading');
   const empty = document.getElementById('editThumbnailGalleryEmpty');
   const countEl = document.getElementById('editThumbnailCount');
-  
+
   if (!gallery) return;
-  
+
   gallery.innerHTML = '';
   if (loading) loading.classList.remove('hidden');
   if (empty) empty.classList.add('hidden');
-  
+
   // Get stream key thumbnail index for "NEXT" indicator
   // First try editStreamKeySelect, then fallback to window.editBroadcastStreamId
   const streamKeySelect = document.getElementById('editStreamKeySelect');
@@ -13936,13 +13943,13 @@ async function loadEditThumbnailFolder(folderName = null) {
     streamKeyId = window.editBroadcastStreamId;
     console.log('[loadEditThumbnailFolder] Using stream ID from broadcast:', streamKeyId);
   }
-  
+
   // Get GLOBAL thumbnail index for this folder (shared across all stream keys)
   let nextThumbnailIndex = 0;
   const globalIndexData = await getGlobalThumbnailIndexFromServer(folderName);
   nextThumbnailIndex = globalIndexData.thumbnailIndex || 0;
   console.log('[loadEditThumbnailFolder] GLOBAL thumbnail index for folder "' + (folderName || 'root') + '":', nextThumbnailIndex);
-  
+
   // If no global index found, try to get from broadcast settings
   // This handles cases where stream_key_folder_mapping doesn't exist yet
   if (nextThumbnailIndex === 0 && window.editSavedThumbnailIndex !== undefined && window.editSavedThumbnailIndex !== null) {
@@ -13950,44 +13957,44 @@ async function loadEditThumbnailFolder(folderName = null) {
     nextThumbnailIndex = window.editSavedThumbnailIndex + 1;
     console.log('[loadEditThumbnailFolder] Using saved thumbnail index + 1:', nextThumbnailIndex);
   }
-  
+
   try {
     let url = '/api/thumbnails';
     if (folderName) {
       url += `?folder=${encodeURIComponent(folderName)}`;
     }
-    
+
     const response = await fetch(url, {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Update count
     if (countEl) {
       countEl.textContent = `(${data.count || 0})`;
     }
-    
+
     if (data.success && data.thumbnails && data.thumbnails.length > 0) {
       const pinnedPath = document.getElementById('editPinnedThumbnail')?.value || '';
       const totalThumbnails = data.thumbnails.length;
-      
+
       // Calculate actual next index (wrap around if needed)
       const actualNextIndex = nextThumbnailIndex % totalThumbnails;
-      
+
       // Get saved thumbnail info
       const savedIndex = window.editSavedThumbnailIndex || 0;
       const savedPath = window.editSavedThumbnailPath || null;
-      
+
       data.thumbnails.forEach((thumb, index) => {
         const isPinned = pinnedPath && thumb.path === pinnedPath;
         // Check if this is the saved thumbnail (by path or by index)
         const isSaved = (savedPath && thumb.path === savedPath) || (!savedPath && index === savedIndex);
         // Check if this is the NEXT thumbnail to be used
         const isNext = !isPinned && index === actualNextIndex;
-        
+
         const div = document.createElement('div');
         div.className = `edit-thumbnail-item aspect-video bg-dark-700 rounded cursor-pointer overflow-hidden border-2 ${isPinned ? 'border-green-500 ring-2 ring-green-500/50' : (isSaved ? 'border-primary ring-2 ring-primary/50' : (isNext ? 'border-yellow-500 ring-2 ring-yellow-500/50' : 'border-transparent'))} hover:border-primary transition-colors relative group`;
         div.dataset.path = thumb.path;
@@ -14014,7 +14021,7 @@ async function loadEditThumbnailFolder(folderName = null) {
         div.onclick = () => selectEditThumbnailFromGallery(thumb.url, thumb.path, div);
         gallery.appendChild(div);
       });
-      
+
       if (empty) empty.classList.add('hidden');
     } else {
       if (empty) empty.classList.remove('hidden');
@@ -14036,23 +14043,23 @@ async function loadEditThumbnailFolder(folderName = null) {
 async function loadEditThumbnailFolderWithSelection(folderName = null, savedIndex = 0, savedPath = null) {
   // Use the exact value passed - don't convert empty string to null
   currentEditThumbnailFolder = folderName !== null && folderName !== undefined ? folderName : null;
-  
+
   console.log('[loadEditThumbnailFolderWithSelection] Loading folder:', currentEditThumbnailFolder === '' ? '(root)' : currentEditThumbnailFolder, 'savedIndex:', savedIndex, 'savedPath:', savedPath);
-  
+
   // Auto-bind folder to stream key (automatic binding)
   autoBindEditFolderToStreamKey(folderName);
-  
+
   const gallery = document.getElementById('editThumbnailGallery');
   const loading = document.getElementById('editThumbnailGalleryLoading');
   const empty = document.getElementById('editThumbnailGalleryEmpty');
   const countEl = document.getElementById('editThumbnailCount');
-  
+
   if (!gallery) return;
-  
+
   gallery.innerHTML = '';
   if (loading) loading.classList.remove('hidden');
   if (empty) empty.classList.add('hidden');
-  
+
   // Get stream key thumbnail index for "NEXT" indicator
   // First try editStreamKeySelect, then fallback to window.editBroadcastStreamId
   const streamKeySelect = document.getElementById('editStreamKeySelect');
@@ -14061,13 +14068,13 @@ async function loadEditThumbnailFolderWithSelection(folderName = null, savedInde
     streamKeyId = window.editBroadcastStreamId;
     console.log('[loadEditThumbnailFolderWithSelection] Using stream ID from broadcast:', streamKeyId);
   }
-  
+
   // Get GLOBAL thumbnail index for this folder (shared across all stream keys)
   let nextThumbnailIndex = 0;
   const globalIndexData = await getGlobalThumbnailIndexFromServer(folderName);
   nextThumbnailIndex = globalIndexData.thumbnailIndex || 0;
   console.log('[loadEditThumbnailFolderWithSelection] GLOBAL thumbnail index for folder "' + (folderName || 'root') + '":', nextThumbnailIndex);
-  
+
   // If no global index found, NEXT should be after SAVED
   // savedIndex is the index of the currently saved thumbnail (0-based)
   if (nextThumbnailIndex === 0 && savedIndex > 0) {
@@ -14075,44 +14082,44 @@ async function loadEditThumbnailFolderWithSelection(folderName = null, savedInde
     nextThumbnailIndex = savedIndex + 1;
     console.log('[loadEditThumbnailFolderWithSelection] Using saved index + 1 for NEXT:', nextThumbnailIndex);
   }
-  
+
   try {
     let url = '/api/thumbnails';
     if (folderName) {
       url += `?folder=${encodeURIComponent(folderName)}`;
     }
-    
+
     const response = await fetch(url, {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     // Update count
     if (countEl) {
       countEl.textContent = `(${data.count || 0})`;
     }
-    
+
     if (data.success && data.thumbnails && data.thumbnails.length > 0) {
       const pinnedPath = document.getElementById('editPinnedThumbnail')?.value || '';
       const totalThumbnails = data.thumbnails.length;
-      
+
       // Calculate actual next index (wrap around if needed)
       const actualNextIndex = nextThumbnailIndex % totalThumbnails;
-      
+
       // Find the saved thumbnail - first try by path, then by index
       let selectedElement = null;
       let selectedThumb = null;
-      
+
       data.thumbnails.forEach((thumb, index) => {
         const isPinned = pinnedPath && thumb.path === pinnedPath;
         // Check if this is the saved thumbnail (by path or by index)
         const isSaved = (savedPath && thumb.path === savedPath) || (!savedPath && index === savedIndex);
         // Check if this is the NEXT thumbnail to be used
         const isNext = !isPinned && index === actualNextIndex;
-        
+
         const div = document.createElement('div');
         div.className = `edit-thumbnail-item aspect-video bg-dark-700 rounded cursor-pointer overflow-hidden border-2 ${isPinned ? 'border-green-500 ring-2 ring-green-500/50' : (isSaved ? 'border-primary ring-2 ring-primary/50' : (isNext ? 'border-yellow-500 ring-2 ring-yellow-500/50' : 'border-transparent'))} hover:border-primary transition-colors relative group`;
         div.dataset.path = thumb.path;
@@ -14138,32 +14145,32 @@ async function loadEditThumbnailFolderWithSelection(folderName = null, savedInde
         `;
         div.onclick = () => selectEditThumbnailFromGalleryWithIndex(thumb.url, thumb.path, div, index);
         gallery.appendChild(div);
-        
+
         // Track the saved thumbnail element
         if (isSaved && !selectedElement) {
           selectedElement = div;
           selectedThumb = thumb;
         }
       });
-      
+
       // Auto-select the saved thumbnail and update preview
       if (selectedElement && selectedThumb) {
         console.log('[loadEditThumbnailFolderWithSelection] Auto-selecting saved thumbnail:', selectedThumb.path, 'index:', savedIndex);
-        
+
         // Update preview with saved thumbnail
         const preview = document.getElementById('editThumbnailPreview');
         if (preview) {
           preview.innerHTML = `<img src="${selectedThumb.url}" class="w-full h-full object-cover">`;
         }
-        
+
         // Store the selected thumbnail index
         window.editSelectedThumbnailIndex = savedIndex;
         window.editSelectedThumbnailPath = selectedThumb.path;
-        
+
         // Scroll to the selected thumbnail
         selectedElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
-      
+
       if (empty) empty.classList.add('hidden');
     } else {
       if (empty) empty.classList.remove('hidden');
@@ -14183,9 +14190,9 @@ function selectEditThumbnailFromGalleryWithIndex(url, path, element, index) {
   // Store the selected thumbnail index and path
   window.editSelectedThumbnailIndex = index;
   window.editSelectedThumbnailPath = path;
-  
+
   console.log('[selectEditThumbnailFromGalleryWithIndex] Selected thumbnail index:', index, 'path:', path);
-  
+
   // Call the original function
   selectEditThumbnailFromGallery(url, path, element);
 }
@@ -14196,9 +14203,9 @@ function selectEditThumbnailFromGalleryWithIndex(url, path, element, index) {
 function autoBindEditFolderToStreamKey(folderName) {
   const streamKeySelect = document.getElementById('editStreamKeySelect');
   const mappingInput = document.getElementById('editStreamKeyFolderMapping');
-  
+
   if (!streamKeySelect || !mappingInput || !streamKeySelect.value) return;
-  
+
   // Create or update mapping
   let mapping = {};
   try {
@@ -14206,11 +14213,11 @@ function autoBindEditFolderToStreamKey(folderName) {
   } catch (e) {
     mapping = {};
   }
-  
+
   // Map current stream key to current folder (empty string for root)
   mapping[streamKeySelect.value] = folderName || '';
   mappingInput.value = JSON.stringify(mapping);
-  
+
   // Save to server database for persistence across sessions
   saveStreamKeyFolderMappingToServer(streamKeySelect.value, folderName || '');
 }
@@ -14222,16 +14229,16 @@ function selectEditThumbnailFromGallery(url, path, element) {
   // Check if pinned mode is active
   const pinnedMode = document.querySelector('input[name="editThumbnailMode"][value="pinned"]');
   const isPinnedMode = pinnedMode && pinnedMode.checked;
-  
+
   // Get the index from element dataset
   const index = element ? parseInt(element.dataset.index || '0') : 0;
-  
+
   // Store the selected thumbnail index and path
   window.editSelectedThumbnailIndex = index;
   window.editSelectedThumbnailPath = path;
-  
+
   console.log('[selectEditThumbnailFromGallery] Selected thumbnail index:', index, 'path:', path);
-  
+
   // Update preview
   const preview = document.getElementById('editThumbnailPreview');
   if (preview) {
@@ -14242,7 +14249,7 @@ function selectEditThumbnailFromGallery(url, path, element) {
       preview.appendChild(indicator);
     }
   }
-  
+
   // Highlight selected
   document.querySelectorAll('.edit-thumbnail-item').forEach(item => {
     item.classList.remove('border-primary', 'border-green-500', 'ring-2', 'ring-primary/50');
@@ -14258,7 +14265,7 @@ function selectEditThumbnailFromGallery(url, path, element) {
       element.classList.add('border-primary', 'ring-2', 'ring-primary/50');
     }
   }
-  
+
   // Load the image as file for upload
   fetch(url)
     .then(res => res.blob())
@@ -14280,7 +14287,7 @@ function selectEditThumbnailFromGallery(url, path, element) {
 function updateEditThumbnailMode(mode) {
   const pinnedInput = document.getElementById('editPinnedThumbnail');
   const indicator = document.getElementById('editPinnedThumbnailIndicator');
-  
+
   if (mode === 'sequential') {
     // Clear pinned thumbnail when switching to sequential
     if (pinnedInput && pinnedInput.value) {
@@ -14307,9 +14314,9 @@ function updateEditThumbnailMode(mode) {
 async function onEditStreamKeyChange(streamKeyId) {
   const mappingInput = document.getElementById('editStreamKeyFolderMapping');
   const folderSelect = document.getElementById('editThumbnailFolderSelect');
-  
+
   if (!folderSelect) return;
-  
+
   // First check form mapping
   let boundFolder = undefined;
   if (mappingInput) {
@@ -14322,12 +14329,12 @@ async function onEditStreamKeyChange(streamKeyId) {
       // Ignore parse error
     }
   }
-  
+
   // If not found in form, check server database
   if (boundFolder === undefined) {
     boundFolder = await getStreamKeyFolderMappingFromServer(streamKeyId);
   }
-  
+
   // If found, auto-select the bound folder and reload thumbnails with NEXT indicator
   if (boundFolder !== undefined) {
     console.log(`[onEditStreamKeyChange] Stream key ${streamKeyId} bound to folder: ${boundFolder || 'root'}`);
@@ -14353,21 +14360,21 @@ function pinEditThumbnail(path) {
   const pinnedInput = document.getElementById('editPinnedThumbnail');
   const indicator = document.getElementById('editPinnedThumbnailIndicator');
   const modeRadio = document.querySelector('input[name="editThumbnailMode"][value="pinned"]');
-  
+
   // Toggle off if already pinned
   if (pinnedInput && pinnedInput.value === path) {
     unpinEditThumbnail();
     return;
   }
-  
+
   if (pinnedInput) {
     pinnedInput.value = path;
   }
-  
+
   if (indicator) {
     indicator.classList.remove('hidden');
   }
-  
+
   if (modeRadio) {
     modeRadio.checked = true;
   }
@@ -14392,10 +14399,10 @@ function pinEditThumbnail(path) {
       window.editThumbnailFromHistory = true;
     })
     .catch(err => console.warn('[pinEditThumbnail] Fetch blob error:', err));
-  
+
   // Refresh gallery to show pinned state with proper styling
   loadEditThumbnailFolder(currentEditThumbnailFolder);
-  
+
   showToast('Thumbnail di-pin', 'success');
 }
 
@@ -14406,26 +14413,26 @@ function unpinEditThumbnail() {
   const pinnedInput = document.getElementById('editPinnedThumbnail');
   const indicator = document.getElementById('editPinnedThumbnailIndicator');
   const modeRadio = document.querySelector('input[name="editThumbnailMode"][value="sequential"]');
-  
+
   if (pinnedInput) {
     pinnedInput.value = '';
   }
-  
+
   if (indicator) {
     indicator.classList.add('hidden');
   }
-  
+
   if (modeRadio) {
     modeRadio.checked = true;
   }
-  
+
   // Update gallery to remove pinned state
   document.querySelectorAll('.edit-thumbnail-item').forEach(item => {
     item.classList.remove('border-green-500');
   });
-  
+
   loadEditThumbnailFolder(currentEditThumbnailFolder);
-  
+
   showToast('Pin thumbnail dihapus');
 }
 
@@ -14436,22 +14443,22 @@ async function deleteEditThumbnail(filename, folder) {
   if (!confirm(`Delete thumbnail "${filename}"?`)) {
     return;
   }
-  
+
   try {
     let url = `/api/thumbnails/${encodeURIComponent(filename)}`;
     if (folder) {
       url += `?folder=${encodeURIComponent(folder)}`;
     }
-    
+
     const response = await fetch(url, {
       method: 'DELETE',
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Thumbnail deleted');
       // Refresh gallery
@@ -14496,7 +14503,7 @@ async function openTitleManagerModal(context = 'edit') {
     modal.classList.remove('hidden');
     modal.style.display = 'block';
   }
-  
+
   // Load folders first, then rotation settings (which depends on folders)
   await loadTitleFolders();
   await loadTitleRotationSettings();
@@ -14528,33 +14535,33 @@ async function loadTitleRotationSettings() {
       headers: { 'X-CSRF-Token': getCsrfToken() }
     });
     const data = await response.json();
-    
+
     if (data.success) {
       titleAutoRotationEnabled = data.enabled || false;
       titleRotationFolderId = data.folderId || null;
       window.currentTitleRotationIndex = data.currentIndex || 0;
-      
+
       // Update UI
       const toggle = document.getElementById('titleAutoRotationEnabled');
       if (toggle) toggle.checked = titleAutoRotationEnabled;
-      
+
       const folderSection = document.getElementById('titleRotationFolderSection');
       const statusSection = document.getElementById('titleRotationStatus');
-      
+
       if (titleAutoRotationEnabled) {
         if (folderSection) folderSection.classList.remove('hidden');
         if (statusSection) statusSection.classList.remove('hidden');
-        
+
         // Populate folder dropdown
         populateTitleRotationFolderDropdown();
-        
+
         // Load next title preview
         loadNextRotationTitle();
       } else {
         if (folderSection) folderSection.classList.add('hidden');
         if (statusSection) statusSection.classList.add('hidden');
       }
-      
+
       // Re-render title list to show current rotation position
       if (titleSuggestions.length > 0) {
         renderTitleManagerList();
@@ -14570,16 +14577,16 @@ async function loadTitleRotationSettings() {
  */
 async function toggleTitleAutoRotation(enabled) {
   titleAutoRotationEnabled = enabled;
-  
+
   const folderSection = document.getElementById('titleRotationFolderSection');
   const statusSection = document.getElementById('titleRotationStatus');
-  
+
   if (enabled) {
     if (folderSection) folderSection.classList.remove('hidden');
     if (statusSection) statusSection.classList.remove('hidden');
     populateTitleRotationFolderDropdown();
     loadNextRotationTitle();
-    
+
     // Auto-expand title list when rotation is enabled
     if (!titleListVisible) {
       toggleTitleList();
@@ -14588,12 +14595,12 @@ async function toggleTitleAutoRotation(enabled) {
     if (folderSection) folderSection.classList.add('hidden');
     if (statusSection) statusSection.classList.add('hidden');
   }
-  
+
   // Re-render title list to show/hide rotation indicator
   if (titleSuggestions.length > 0) {
     renderTitleManagerList();
   }
-  
+
   // Save to server
   try {
     await fetch('/api/title-rotation/settings', {
@@ -14607,7 +14614,7 @@ async function toggleTitleAutoRotation(enabled) {
         folderId: titleRotationFolderId
       })
     });
-    
+
     showToast(enabled ? 'Auto rotation diaktifkan' : 'Auto rotation dinonaktifkan');
   } catch (error) {
     console.error('Error saving title rotation settings:', error);
@@ -14637,10 +14644,10 @@ function updateTitleManagerTargetIndicator() {
 function populateTitleRotationFolderDropdown() {
   const select = document.getElementById('titleRotationFolderSelect');
   if (!select) return;
-  
+
   // Clear dropdown
   select.innerHTML = '';
-  
+
   // Option for rotating across all titles
   const allOption = document.createElement('option');
   allOption.value = '';
@@ -14649,7 +14656,7 @@ function populateTitleRotationFolderDropdown() {
     allOption.selected = true;
   }
   select.appendChild(allOption);
-  
+
   // Add folders
   titleFolders.forEach(folder => {
     const option = document.createElement('option');
@@ -14688,19 +14695,19 @@ async function saveTitleRotationSettings() {
  */
 async function onTitleRotationFolderChange(folderId) {
   titleRotationFolderId = folderId || null;
-  
+
   // Also sync selectedTitleFolderId so the list shows the rotation folder
   selectedTitleFolderId = folderId || null;
-  
+
   // Update folder list UI to show selected folder
   renderTitleFolderList();
-  
+
   // Reload titles for this folder
   loadTitleSuggestions();
-  
+
   // Save to server
   await saveTitleRotationSettings();
-  
+
   // Reload next title preview
   loadNextRotationTitle();
 }
@@ -14714,15 +14721,15 @@ async function loadNextRotationTitle() {
     if (titleRotationFolderId) {
       url += `?folderId=${encodeURIComponent(titleRotationFolderId)}`;
     }
-    
+
     const response = await fetch(url, {
       headers: { 'X-CSRF-Token': getCsrfToken() }
     });
     const data = await response.json();
-    
+
     const titleEl = document.getElementById('nextRotationTitle');
     const positionEl = document.getElementById('rotationPosition');
-    
+
     if (data.success && data.title) {
       if (titleEl) {
         if (data.isPinned) {
@@ -14765,7 +14772,7 @@ async function loadTitleFolders() {
     if (data.success) {
       titleFolders = data.folders || [];
       renderTitleFolderList();
-      
+
       // Also update rotation folder dropdown if visible
       if (titleAutoRotationEnabled) {
         populateTitleRotationFolderDropdown();
@@ -14782,7 +14789,7 @@ async function loadTitleFolders() {
 function renderTitleFolderList() {
   const container = document.getElementById('titleFolderList');
   if (!container) return;
-  
+
   const isAllSelected = !selectedTitleFolderId || selectedTitleFolderId === 'all';
   const isUnassignedSelected = selectedTitleFolderId === 'unassigned';
 
@@ -14835,7 +14842,7 @@ function renderTitleFolderList() {
  */
 function selectTitleFolder(folderId) {
   selectedTitleFolderId = (folderId && folderId !== 'all') ? folderId : null;
-  
+
   // Also sync with rotation folder if auto rotation is enabled and a specific folder is clicked
   if (titleAutoRotationEnabled) {
     if (selectedTitleFolderId && selectedTitleFolderId !== 'unassigned') {
@@ -14850,7 +14857,7 @@ function selectTitleFolder(folderId) {
     saveTitleRotationSettings();
     loadNextRotationTitle();
   }
-  
+
   renderTitleFolderList();
   loadTitleSuggestions();
 }
@@ -14860,33 +14867,33 @@ function selectTitleFolder(folderId) {
  */
 function openCreateTitleFolderModal() {
   console.log('[TITLE FOLDER] openCreateTitleFolderModal called');
-  
+
   const modal = document.getElementById('titleFolderModal');
   if (!modal) {
     console.error('[TITLE FOLDER] Modal titleFolderModal not found!');
     showToast('Error: Modal tidak ditemukan', 'error');
     return;
   }
-  
+
   const titleEl = document.getElementById('folderModalTitle');
   const idEl = document.getElementById('editFolderId');
   const nameEl = document.getElementById('folderNameInput');
-  
+
   if (!titleEl || !idEl || !nameEl) {
     console.error('[TITLE FOLDER] Missing elements:', { titleEl: !!titleEl, idEl: !!idEl, nameEl: !!nameEl });
     showToast('Error: Element tidak ditemukan', 'error');
     return;
   }
-  
+
   titleEl.textContent = 'Buat Folder Baru';
   idEl.value = '';
   nameEl.value = '';
   selectFolderColor('#8B5CF6');
-  
+
   modal.classList.remove('hidden');
   modal.classList.add('flex');
   modal.style.display = 'flex';
-  
+
   setTimeout(() => {
     nameEl.focus();
   }, 100);
@@ -14895,16 +14902,16 @@ function openCreateTitleFolderModal() {
 function openEditFolderModal(id, name, color) {
   const modal = document.getElementById('titleFolderModal');
   if (!modal) return;
-  
+
   document.getElementById('folderModalTitle').textContent = 'Edit Folder';
   document.getElementById('editFolderId').value = id;
   document.getElementById('folderNameInput').value = name;
   selectFolderColor(color);
-  
+
   modal.classList.remove('hidden');
   modal.classList.add('flex');
   modal.style.display = 'flex';
-  
+
   setTimeout(() => {
     document.getElementById('folderNameInput').focus();
   }, 100);
@@ -14936,30 +14943,30 @@ function selectFolderColor(color) {
  */
 async function saveFolder() {
   console.log('[TITLE FOLDER] saveFolder called');
-  
+
   const id = document.getElementById('editFolderId').value;
   const name = document.getElementById('folderNameInput').value.trim();
   const csrfToken = getCsrfToken();
-  
+
   console.log('[TITLE FOLDER] Saving folder:', { id, name, color: selectedFolderColor });
   console.log('[TITLE FOLDER] CSRF Token:', csrfToken ? 'present (' + csrfToken.substring(0, 10) + '...)' : 'MISSING');
-  
+
   if (!name) {
     showToast('Masukkan nama folder', 'error');
     return;
   }
-  
+
   if (!csrfToken) {
     showToast('Session expired. Please refresh the page.', 'error');
     return;
   }
-  
+
   try {
     const url = id ? `/api/title-folders/${id}` : '/api/title-folders';
     const method = id ? 'PUT' : 'POST';
-    
+
     console.log('[TITLE FOLDER] Sending request to:', url, 'method:', method);
-    
+
     const response = await fetch(url, {
       method,
       headers: {
@@ -14968,9 +14975,9 @@ async function saveFolder() {
       },
       body: JSON.stringify({ name, color: selectedFolderColor })
     });
-    
+
     console.log('[TITLE FOLDER] Response status:', response.status);
-    
+
     // Check if response is JSON
     const contentType = response.headers.get('content-type');
     if (!contentType || !contentType.includes('application/json')) {
@@ -14980,10 +14987,10 @@ async function saveFolder() {
       showToast('Server error. Please refresh the page and try again.', 'error');
       return;
     }
-    
+
     const data = await response.json();
     console.log('[TITLE FOLDER] Response:', data);
-    
+
     if (data.success) {
       showToast(id ? 'Folder diupdate' : 'Folder dibuat');
       closeFolderModal();
@@ -15013,13 +15020,13 @@ async function saveFolder() {
  */
 async function deleteTitleFolder(id) {
   if (!confirm('Hapus folder ini? Judul di dalamnya tidak akan dihapus.')) return;
-  
+
   try {
     const response = await fetch(`/api/title-folders/${id}`, {
       method: 'DELETE',
       headers: { 'X-CSRF-Token': getCsrfToken() }
     });
-    
+
     const data = await response.json();
     if (data.success) {
       showToast('Folder dihapus');
@@ -15050,7 +15057,7 @@ async function moveTitleToFolder(titleId, folderId) {
       },
       body: JSON.stringify({ folderId })
     });
-    
+
     const data = await response.json();
     if (data.success) {
       showToast('Judul dipindahkan');
@@ -15071,19 +15078,19 @@ async function moveTitleToFolder(titleId, folderId) {
 async function loadTitleSuggestions() {
   const listEl = document.getElementById('titleManagerList');
   listEl.innerHTML = '<div class="text-center py-3 text-gray-500 text-sm"><i class="ti ti-loader animate-spin"></i></div>';
-  
+
   try {
     let url = '/api/title-suggestions';
     if (selectedTitleFolderId) {
       url += `?folderId=${encodeURIComponent(selectedTitleFolderId)}`;
     }
-    
+
     const response = await fetch(url, {
       headers: { 'X-CSRF-Token': getCsrfToken() }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       titleSuggestions = data.titles || [];
       document.getElementById('titleCount').textContent = `(${titleSuggestions.length})`;
@@ -15106,7 +15113,7 @@ function toggleTitleList() {
   titleListVisible = !titleListVisible;
   const listEl = document.getElementById('titleManagerList');
   const icon = document.getElementById('titleToggleIcon');
-  
+
   if (titleListVisible) {
     listEl.classList.remove('hidden');
     icon.textContent = '▼';
@@ -15121,21 +15128,21 @@ function toggleTitleList() {
  */
 function renderTitleManagerList() {
   const listEl = document.getElementById('titleManagerList');
-  
+
   if (titleSuggestions.length === 0) {
     listEl.innerHTML = `<div class="text-center py-3 text-gray-500 text-sm">Belum ada judul</div>`;
     return;
   }
-  
+
   // Get current rotation index to highlight (wrap around if needed)
   const currentRotationIndex = (window.currentTitleRotationIndex || 0) % titleSuggestions.length;
-  
+
   listEl.innerHTML = titleSuggestions.map((title, index) => {
     const isPinned = title.is_pinned === 1;
     const folder = titleFolders.find(f => f.id === title.folder_id);
     const isCurrentRotation = titleAutoRotationEnabled && index === currentRotationIndex && !isPinned;
     const isNextIndicator = titleAutoRotationEnabled && isCurrentRotation;
-    
+
     return `
     <div class="flex items-center gap-2 py-1.5 border-b border-gray-700/30 last:border-0 ${isCurrentRotation ? 'bg-primary/10 rounded px-1 -mx-1' : ''}">
       <button type="button" onclick="setTitleRotationStart(${index})" 
@@ -15176,16 +15183,16 @@ async function setTitleRotationStart(index) {
       },
       body: JSON.stringify({ newIndex: index })
     });
-    
+
     // Update local state
     window.currentTitleRotationIndex = index;
-    
+
     // Re-render list to show new position
     renderTitleManagerList();
-    
+
     // Update rotation preview
     loadNextRotationTitle();
-    
+
     showToast(`Rotasi dimulai dari posisi ${index + 1}`);
   } catch (error) {
     console.error('Error setting rotation start:', error);
@@ -15205,26 +15212,26 @@ async function resetTitleRotation() {
  */
 function showTitleMoveMenu(event, titleId) {
   event.stopPropagation();
-  
+
   // Remove existing menu
   const existingMenu = document.getElementById('titleMoveDropdown');
   if (existingMenu) existingMenu.remove();
-  
+
   const title = titleSuggestions.find(t => t.id === titleId);
-  
+
   const menu = document.createElement('div');
   menu.id = 'titleMoveDropdown';
   menu.className = 'fixed bg-dark-700 border border-gray-600 rounded-lg shadow-xl z-[100] py-1 min-w-[120px]';
   menu.style.left = `${event.clientX}px`;
   menu.style.top = `${event.clientY}px`;
-  
+
   let menuHtml = `
     <button onclick="moveTitleToFolder('${titleId}', null);closeTitleDropdown()" 
       class="w-full text-left px-3 py-1.5 text-xs hover:bg-dark-600 ${!title?.folder_id ? 'text-primary' : 'text-gray-300'}">
       <i class="ti ti-list mr-1"></i> Tanpa Folder
     </button>
   `;
-  
+
   titleFolders.forEach(f => {
     menuHtml += `
       <button onclick="moveTitleToFolder('${titleId}', '${f.id}');closeTitleDropdown()" 
@@ -15233,10 +15240,10 @@ function showTitleMoveMenu(event, titleId) {
       </button>
     `;
   });
-  
+
   menu.innerHTML = menuHtml;
   document.body.appendChild(menu);
-  
+
   // Close on click outside
   setTimeout(() => {
     document.addEventListener('click', closeTitleDropdown, { once: true });
@@ -15257,25 +15264,25 @@ async function addNewTitle() {
     showToast('Error: Input tidak ditemukan', 'error');
     return;
   }
-  
+
   const title = input.value.trim();
   const csrfToken = getCsrfToken();
-  
+
   let targetFolderId = (selectedTitleFolderId && selectedTitleFolderId !== 'unassigned') ? selectedTitleFolderId : null;
   if (!targetFolderId && titleAutoRotationEnabled && titleRotationFolderId) {
     targetFolderId = titleRotationFolderId;
   }
-  
+
   if (!title) {
     showToast('Masukkan judul', 'error');
     return;
   }
-  
+
   if (!csrfToken) {
     showToast('Session expired. Please refresh the page.', 'error');
     return;
   }
-  
+
   try {
     const response = await fetch('/api/title-suggestions', {
       method: 'POST',
@@ -15283,12 +15290,12 @@ async function addNewTitle() {
         'Content-Type': 'application/json',
         'X-CSRF-Token': csrfToken
       },
-      body: JSON.stringify({ 
+      body: JSON.stringify({
         title,
         folderId: targetFolderId || null
       })
     });
-    
+
     const data = await response.json();
     if (data.success) {
       input.value = '';
@@ -15489,9 +15496,9 @@ async function toggleTitlePin(id, shouldPin) {
       },
       body: JSON.stringify({ isPinned: shouldPin })
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast(shouldPin ? 'Judul di-pin' : 'Pin dilepas');
       loadTitleSuggestions();
@@ -15514,7 +15521,7 @@ async function selectTitle(id, title) {
   if (input) {
     input.value = title;
   }
-  
+
   // Sync selected title folder if available
   try {
     const item = (typeof titleSuggestions !== 'undefined' && Array.isArray(titleSuggestions)) ? titleSuggestions.find(t => String(t.id) === String(id)) : null;
@@ -15523,8 +15530,8 @@ async function selectTitle(id, title) {
     if (folderSelect && folderId !== undefined && folderId !== null) {
       folderSelect.value = String(folderId);
     }
-  } catch (tfErr) {}
-  
+  } catch (tfErr) { }
+
   // Increment use count
   try {
     await fetch(`/api/title-suggestions/${id}/use`, {
@@ -15534,16 +15541,16 @@ async function selectTitle(id, title) {
   } catch (error) {
     console.error('Error incrementing use count:', error);
   }
-  
+
   // If auto rotation is enabled, move NEXT indicator to the next title
   if (titleAutoRotationEnabled) {
     // Find the index of the selected title
     const selectedIndex = titleSuggestions.findIndex(t => t.id === id);
-    
+
     if (selectedIndex !== -1) {
       // Calculate next index (wrap around to 0 if at end)
       const nextIndex = (selectedIndex + 1) % titleSuggestions.length;
-      
+
       // Update rotation index to next position
       try {
         await fetch('/api/title-rotation/update-index', {
@@ -15554,10 +15561,10 @@ async function selectTitle(id, title) {
           },
           body: JSON.stringify({ newIndex: nextIndex })
         });
-        
+
         // Update local state
         window.currentTitleRotationIndex = nextIndex;
-        
+
         // Update rotation preview
         loadNextRotationTitle();
       } catch (error) {
@@ -15565,7 +15572,7 @@ async function selectTitle(id, title) {
       }
     }
   }
-  
+
   closeTitleManagerModal();
   showToast('Judul dipilih');
 }
@@ -15575,15 +15582,15 @@ async function selectTitle(id, title) {
  */
 async function deleteTitleSuggestion(id) {
   if (!confirm('Hapus judul ini?')) return;
-  
+
   try {
     const response = await fetch(`/api/title-suggestions/${id}`, {
       method: 'DELETE',
       headers: { 'X-CSRF-Token': getCsrfToken() }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Judul dihapus');
       loadTitleSuggestions();
@@ -15603,23 +15610,23 @@ let titleSearchTimeout = null;
 
 async function searchTitleSuggestions(keyword, context = 'edit') {
   clearTimeout(titleSearchTimeout);
-  
+
   const dropdownId = context === 'edit' ? 'editTitleSuggestions' : 'titleSuggestions';
   const dropdown = document.getElementById(dropdownId);
-  
+
   if (!keyword || keyword.length < 2) {
     dropdown.classList.add('hidden');
     return;
   }
-  
+
   titleSearchTimeout = setTimeout(async () => {
     try {
       const response = await fetch(`/api/title-suggestions/search?q=${encodeURIComponent(keyword)}`, {
         headers: { 'X-CSRF-Token': getCsrfToken() }
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success && data.titles.length > 0) {
         dropdown.innerHTML = data.titles.map(t => `
           <button type="button" onclick="selectTitleFromDropdown('${escapeHtml(t.id)}', '${escapeHtml(t.title.replace(/'/g, "\\'"))}', '${context}')"
@@ -15651,14 +15658,14 @@ function showTitleSuggestions(context = 'edit') {
 async function loadPopularTitles(context = 'edit') {
   const dropdownId = context === 'edit' ? 'editTitleSuggestions' : 'titleSuggestions';
   const dropdown = document.getElementById(dropdownId);
-  
+
   try {
     const response = await fetch('/api/title-suggestions/popular?limit=5', {
       headers: { 'X-CSRF-Token': getCsrfToken() }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.titles.length > 0) {
       dropdown.innerHTML = `
         <div class="px-3 py-1 text-xs text-gray-500 border-b border-gray-600">Popular Titles</div>
@@ -15682,7 +15689,7 @@ async function loadPopularTitles(context = 'edit') {
 function toggleTitleDropdown(context = 'edit') {
   const dropdownId = context === 'edit' ? 'editTitleSuggestions' : 'titleSuggestions';
   const dropdown = document.getElementById(dropdownId);
-  
+
   if (dropdown.classList.contains('hidden')) {
     loadPopularTitles(context);
   } else {
@@ -15696,10 +15703,10 @@ function toggleTitleDropdown(context = 'edit') {
 async function selectTitleFromDropdown(id, title, context = 'edit') {
   const inputId = context === 'edit' ? 'editBroadcastTitle' : 'broadcastTitle';
   const dropdownId = context === 'edit' ? 'editTitleSuggestions' : 'titleSuggestions';
-  
+
   document.getElementById(inputId).value = title;
   document.getElementById(dropdownId).classList.add('hidden');
-  
+
   // Sync selected title folder if available
   try {
     const item = (typeof titleSuggestions !== 'undefined' && Array.isArray(titleSuggestions)) ? titleSuggestions.find(t => String(t.id) === String(id)) : null;
@@ -15709,8 +15716,8 @@ async function selectTitleFromDropdown(id, title, context = 'edit') {
         folderSelect.value = item.folder_id || '';
       }
     }
-  } catch (tfErr) {}
-  
+  } catch (tfErr) { }
+
   // Increment use count
   try {
     await fetch(`/api/title-suggestions/${id}/use`, {
@@ -15720,16 +15727,16 @@ async function selectTitleFromDropdown(id, title, context = 'edit') {
   } catch (error) {
     console.error('Error incrementing use count:', error);
   }
-  
+
   // If auto rotation is enabled, move NEXT indicator to the next title
   if (titleAutoRotationEnabled) {
     // Find the index of the selected title
     const selectedIndex = titleSuggestions.findIndex(t => t.id === id);
-    
+
     if (selectedIndex !== -1) {
       // Calculate next index (wrap around to 0 if at end)
       const nextIndex = (selectedIndex + 1) % titleSuggestions.length;
-      
+
       // Update rotation index to next position
       try {
         await fetch('/api/title-rotation/update-index', {
@@ -15740,10 +15747,10 @@ async function selectTitleFromDropdown(id, title, context = 'edit') {
           },
           body: JSON.stringify({ newIndex: nextIndex })
         });
-        
+
         // Update local state
         window.currentTitleRotationIndex = nextIndex;
-        
+
         // Update rotation preview
         loadNextRotationTitle();
       } catch (error) {
@@ -15754,10 +15761,10 @@ async function selectTitleFromDropdown(id, title, context = 'edit') {
 }
 
 // Hide title dropdown when clicking outside
-document.addEventListener('click', function(e) {
+document.addEventListener('click', function (e) {
   const editDropdown = document.getElementById('editTitleSuggestions');
   const createDropdown = document.getElementById('titleSuggestions');
-  
+
   if (editDropdown && !e.target.closest('#editBroadcastTitle') && !e.target.closest('#editTitleSuggestions')) {
     editDropdown.classList.add('hidden');
   }
@@ -15772,29 +15779,29 @@ if (originalEditBroadcastForm) {
   // Remove existing listeners by replacing with clone, then add new listener
   const newForm = originalEditBroadcastForm.cloneNode(true);
   originalEditBroadcastForm.parentNode.replaceChild(newForm, originalEditBroadcastForm);
-  
-  newForm.addEventListener('submit', async function(e) {
+
+  newForm.addEventListener('submit', async function (e) {
     e.preventDefault();
-    
+
     const updateBtn = document.getElementById('updateBroadcastBtn');
     if (!updateBtn) return;
-    
+
     const originalText = updateBtn.innerHTML;
     updateBtn.innerHTML = '<i class="ti ti-loader animate-spin"></i> Updating...';
     updateBtn.disabled = true;
-    
+
     try {
       const broadcastId = document.getElementById('editBroadcastId').value;
       const accountId = document.getElementById('editBroadcastAccountId')?.value || document.getElementById('editAccountId')?.value;
-      
+
       // Get thumbnail folder from dropdown
       const folderSelect = document.getElementById('editThumbnailFolderSelect');
       const thumbnailFolder = folderSelect ? folderSelect.value : null;
-      
+
       console.log('[EditBroadcast] Starting update for broadcast:', broadcastId, 'account:', accountId);
       console.log('[EditBroadcast] Thumbnail folder:', thumbnailFolder);
       console.log('[EditBroadcast] Thumbnail file:', window.editThumbnailFile ? window.editThumbnailFile.name : 'none');
-      
+
       // Upload thumbnail first if selected
       if (window.editThumbnailFile) {
         console.log('[EditBroadcast] Uploading thumbnail...');
@@ -15807,11 +15814,11 @@ if (originalEditBroadcastForm) {
       } else {
         console.log('[EditBroadcast] No thumbnail to upload');
       }
-      
+
       // Get category value
       const categorySelect = document.getElementById('editCategoryId');
       const categoryId = categorySelect ? categorySelect.value : '22';
-      
+
       // Get stream key value - first try select, then fallback to stored broadcast stream ID
       const streamKeySelect = document.getElementById('editStreamKeySelect');
       let streamId = streamKeySelect ? streamKeySelect.value : null;
@@ -15819,14 +15826,14 @@ if (originalEditBroadcastForm) {
         streamId = window.editBroadcastStreamId;
         console.log('[EditBroadcast] Using stream ID from broadcast:', streamId);
       }
-      
+
       console.log('[EditBroadcast] Category:', categoryId);
       console.log('[EditBroadcast] Stream ID:', streamId);
-      
+
       const editThumbnailMode = document.querySelector('input[name="editThumbnailMode"]:checked')?.value || 'sequential';
       const editPinnedThumb = document.getElementById('editPinnedThumbnail')?.value || null;
       const finalPinned = editThumbnailMode === 'pinned' ? editPinnedThumb : null;
-      
+
       const updateData = {
         title: document.getElementById('editBroadcastTitle').value,
         description: document.getElementById('editBroadcastDescription').value,
@@ -15838,14 +15845,14 @@ if (originalEditBroadcastForm) {
         pinnedThumbnail: finalPinned,
         titleFolderId: document.getElementById('editBroadcastTitleFolder')?.value || null
       };
-      
+
       console.log('[EditBroadcast] Update data:', updateData);
-      
+
       let url = `/api/youtube/broadcasts/${broadcastId}`;
       if (accountId) {
         url += `?accountId=${accountId}`;
       }
-      
+
       const response = await fetch(url, {
         method: 'PUT',
         headers: {
@@ -15854,22 +15861,22 @@ if (originalEditBroadcastForm) {
         },
         body: JSON.stringify(updateData)
       });
-      
+
       const data = await response.json();
       console.log('[EditBroadcast] Response:', data);
-      
+
       // Also save stream key folder mapping if stream key is selected
       if (streamId && thumbnailFolder !== null) {
         console.log('[EditBroadcast] Saving stream key folder mapping:', streamId, '->', thumbnailFolder);
         await saveStreamKeyFolderMappingToServer(streamId, thumbnailFolder || '');
       }
-      
+
       if (data.success) {
         // NOTE: Don't increment thumbnail index on edit/reschedule
         // Thumbnail index should only increment when creating NEW broadcasts
         // The same broadcast keeps the same thumbnail
         console.log('[EditBroadcast] Broadcast updated successfully');
-        
+
         showToast('Broadcast updated successfully!');
         closeEditBroadcastModal();
         setTimeout(() => window.location.reload(), 1500);
@@ -15899,12 +15906,12 @@ async function saveCurrentTitleToManager(context = 'edit') {
   const inputId = context === 'edit' ? 'editBroadcastTitle' : 'broadcastTitle';
   const input = document.getElementById(inputId);
   const title = input ? input.value.trim() : '';
-  
+
   if (!title) {
     showToast('Please enter a title first', 'error');
     return;
   }
-  
+
   try {
     const response = await fetch('/api/title-suggestions', {
       method: 'POST',
@@ -15914,9 +15921,9 @@ async function saveCurrentTitleToManager(context = 'edit') {
       },
       body: JSON.stringify({ title, category: 'general' })
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast('Title saved to manager');
     } else {
@@ -15941,11 +15948,11 @@ function openThumbnailManagerModal() {
     console.error('[ThumbnailManager] Modal not found');
     return;
   }
-  
+
   console.log('[ThumbnailManager] Opening modal');
   modal.classList.remove('hidden');
   modal.style.display = 'block';
-  
+
   // Load folders and open first folder (or Root if no folders exist)
   fetchThumbnailFoldersForManager().then(() => {
     const firstFolder = document.querySelector('.folder-item-manager');
@@ -15974,23 +15981,23 @@ async function fetchThumbnailFoldersForManager() {
   const folderList = document.getElementById('thumbnailManagerFolderList');
   const emptyState = document.getElementById('thumbnailManagerFolderEmpty');
   if (!folderList) return;
-  
+
   try {
     const response = await fetch('/api/thumbnail-folders', {
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success && data.folders) {
       folderList.innerHTML = '';
       const folderCountBadge = document.getElementById('thumbnailManagerFolderCountBadge');
       if (folderCountBadge) {
         folderCountBadge.textContent = `${data.folders.length} ${data.folders.length === 1 ? 'folder' : 'folders'}`;
       }
-      
+
       // Show/hide empty state
       if (data.folders.length === 0) {
         if (emptyState) emptyState.classList.remove('hidden');
@@ -15998,27 +16005,26 @@ async function fetchThumbnailFoldersForManager() {
       } else {
         if (emptyState) emptyState.classList.add('hidden');
         folderList.classList.remove('hidden');
-        
+
         data.folders.forEach(folder => {
           const div = document.createElement('button');
           div.type = 'button';
           div.dataset.folder = folder.name;
-          div.className = `w-full folder-item-manager flex items-center justify-between gap-2 px-3 py-2.5 md:py-2 text-sm rounded-lg transition-colors hover:bg-dark-600 ${
-            currentThumbnailFolderManager === folder.name 
-              ? 'bg-primary/20 text-primary border border-primary/30' 
-              : 'text-white border border-transparent'
-          }`;
+          div.className = `w-full folder-item-manager flex items-center justify-between gap-2 px-3 py-2.5 md:py-2 text-sm rounded-lg transition-colors hover:bg-dark-600 ${currentThumbnailFolderManager === folder.name
+            ? 'bg-primary/20 text-primary border border-primary/30'
+            : 'text-white border border-transparent'
+            }`;
           div.onclick = () => openThumbnailFolderInManager(folder.name);
-          
+
           // Create action buttons container
           const actionsDiv = document.createElement('div');
           actionsDiv.className = 'flex items-center gap-1.5 md:gap-1 shrink-0';
-          
+
           // Count badge
           const countBadge = document.createElement('span');
           countBadge.className = 'text-xs bg-dark-600 px-2 py-0.5 rounded-full';
           countBadge.textContent = folder.count || 0;
-          
+
           // Rename button
           const renameBtn = document.createElement('button');
           renameBtn.type = 'button';
@@ -16030,7 +16036,7 @@ async function fetchThumbnailFoldersForManager() {
             e.preventDefault();
             openRenameFolderModalManager(folder.name);
           };
-          
+
           // Delete button
           const deleteBtn = document.createElement('button');
           deleteBtn.type = 'button';
@@ -16042,11 +16048,11 @@ async function fetchThumbnailFoldersForManager() {
             e.preventDefault();
             deleteThumbnailFolderManager(folder.name);
           };
-          
+
           actionsDiv.appendChild(countBadge);
           actionsDiv.appendChild(renameBtn);
           actionsDiv.appendChild(deleteBtn);
-          
+
           div.innerHTML = `
             <div class="flex items-center gap-2 flex-1 min-w-0">
               <i class="ti ti-folder text-gray-400 shrink-0 text-base"></i>
@@ -16054,7 +16060,7 @@ async function fetchThumbnailFoldersForManager() {
             </div>
           `;
           div.appendChild(actionsDiv);
-          
+
           folderList.appendChild(div);
         });
       }
@@ -16074,7 +16080,7 @@ function showEmptyFolderState() {
   const folderCountMobile = document.getElementById('currentFolderThumbnailCountMobile');
   const folderNameEl = document.getElementById('currentFolderNameManager');
   const folderNameMobile = document.getElementById('currentFolderNameMobile');
-  
+
   if (loading) loading.classList.add('hidden');
   if (gallery) {
     gallery.innerHTML = '';
@@ -16088,7 +16094,7 @@ function showEmptyFolderState() {
   if (folderCountMobile) folderCountMobile.textContent = '0';
   if (folderNameEl) folderNameEl.textContent = '-';
   if (folderNameMobile) folderNameMobile.textContent = '-';
-  
+
   currentThumbnailFolderManager = null;
 }
 
@@ -16097,18 +16103,18 @@ function openThumbnailFolderInManager(folderName) {
   const normalizedFolder = (folderName === null || folderName === undefined) ? '' : String(folderName);
   currentThumbnailFolderManager = normalizedFolder;
   const displayFolderName = normalizedFolder || 'All thumbnails (Root)';
-  
+
   console.log('[ThumbnailManager] Opening folder:', displayFolderName);
-  
+
   // Update folder info (Desktop)
   const folderNameEl = document.getElementById('currentFolderNameManager');
-  
+
   // Update mobile breadcrumb
   const folderNameMobile = document.getElementById('currentFolderNameMobile');
-  
+
   if (folderNameEl) folderNameEl.textContent = displayFolderName;
   if (folderNameMobile) folderNameMobile.textContent = displayFolderName;
-  
+
   // Update folder items
   document.querySelectorAll('.folder-item-manager').forEach(item => {
     const itemFolder = item.dataset.folder !== undefined
@@ -16122,7 +16128,7 @@ function openThumbnailFolderInManager(folderName) {
       item.classList.add('text-white', 'border-transparent');
     }
   });
-  
+
   // Fetch thumbnails for this folder (or Root)
   fetchThumbnailsForManager(normalizedFolder);
 }
@@ -16135,15 +16141,15 @@ async function fetchThumbnailsForManager(folderName) {
   const countEl = document.getElementById('thumbnailManagerCount');
   const folderCountEl = document.getElementById('currentFolderThumbnailCount');
   const folderCountMobile = document.getElementById('currentFolderThumbnailCountMobile');
-  
+
   if (!gallery) return;
-  
+
   // Show loading
   if (loading) loading.classList.remove('hidden');
   if (empty) empty.classList.add('hidden');
   gallery.classList.add('hidden');
   gallery.innerHTML = '';
-  
+
   try {
     const folder = folderName || '';
     const response = await fetch(`/api/thumbnails?folder=${encodeURIComponent(folder)}`, {
@@ -16151,36 +16157,36 @@ async function fetchThumbnailsForManager(folderName) {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
-    
+
     if (loading) loading.classList.add('hidden');
-    
+
     if (data.success && data.thumbnails && data.thumbnails.length > 0) {
       const thumbnails = data.thumbnails;
-      
+
       // Update counts (desktop and mobile)
       if (countEl) countEl.textContent = `${thumbnails.length} ${thumbnails.length === 1 ? 'item' : 'items'}`;
       if (folderCountEl) folderCountEl.textContent = thumbnails.length;
       if (folderCountMobile) folderCountMobile.textContent = thumbnails.length;
-      
+
       // Render thumbnails
       gallery.classList.remove('hidden');
       gallery.innerHTML = '';
       thumbnails.forEach((thumb, index) => {
         const div = document.createElement('div');
         div.className = 'relative group aspect-video bg-dark-600 rounded-xl overflow-hidden border-2 border-transparent hover:border-primary transition-all cursor-pointer shadow-lg hover:shadow-xl';
-        
+
         // Create image
         const img = document.createElement('img');
         img.src = thumb.url;
         img.alt = thumb.filename;
         img.className = 'w-full h-full object-cover';
-        
+
         // Create overlay with buttons
         const overlay = document.createElement('div');
         overlay.className = 'absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3';
-        
+
         // View button
         const viewBtn = document.createElement('button');
         viewBtn.className = 'w-12 h-12 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 rounded-lg flex items-center justify-center text-white transition-colors shadow-lg touch-manipulation';
@@ -16191,7 +16197,7 @@ async function fetchThumbnailsForManager(folderName) {
           e.preventDefault();
           viewThumbnailInManager(thumb.url, thumb.filename);
         };
-        
+
         // Delete button
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'w-12 h-12 bg-red-500 hover:bg-red-600 active:bg-red-700 rounded-lg flex items-center justify-center text-white transition-colors shadow-lg touch-manipulation';
@@ -16202,21 +16208,21 @@ async function fetchThumbnailsForManager(folderName) {
           e.preventDefault();
           deleteThumbnailInManager(thumb.filename, folder);
         };
-        
+
         overlay.appendChild(viewBtn);
         overlay.appendChild(deleteBtn);
-        
+
         // Create filename label
         const label = document.createElement('div');
         label.className = 'absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-2.5 pointer-events-none';
         label.innerHTML = `<p class="text-xs md:text-sm text-white truncate font-medium">${escapeHtml(thumb.filename)}</p>`;
-        
+
         div.appendChild(img);
         div.appendChild(overlay);
         div.appendChild(label);
         gallery.appendChild(div);
       });
-      
+
       if (empty) empty.classList.add('hidden');
     } else {
       // Show empty state
@@ -16237,7 +16243,7 @@ async function fetchThumbnailsForManager(folderName) {
 async function handleThumbnailManagerUpload(event) {
   const files = event.target.files;
   if (!files || files.length === 0) return;
-  
+
   let folder = currentThumbnailFolderManager || '';
   if (!folder) {
     const activeFolder = document.querySelector('.folder-item-manager.bg-primary\\/20');
@@ -16248,7 +16254,7 @@ async function handleThumbnailManagerUpload(event) {
       if (folder) currentThumbnailFolderManager = folder;
     }
   }
-  
+
   // Validate all files
   const validFiles = [];
   for (let i = 0; i < files.length; i++) {
@@ -16271,13 +16277,13 @@ async function handleThumbnailManagerUpload(event) {
 
   // Show loading toast
   showToast(`Uploading ${validFiles.length} thumbnail(s)...`, 'info');
-  
+
   const formData = new FormData();
   for (let i = 0; i < validFiles.length; i++) {
     formData.append('thumbnail', validFiles[i]);
   }
   formData.append('folder', folder);
-  
+
   try {
     const response = await fetch('/api/thumbnails', {
       method: 'POST',
@@ -16287,36 +16293,36 @@ async function handleThumbnailManagerUpload(event) {
       },
       body: formData
     });
-    
+
     const data = await response.json();
-    
+
     if (data.success) {
       showToast(`${data.uploadedCount || files.length} thumbnail(s) uploaded!`, 'success');
-      
+
       // REALTIME: Add thumbnails to gallery immediately
       const gallery = document.getElementById('thumbnailManagerGallery');
       const empty = document.getElementById('thumbnailManagerEmpty');
-      
+
       if (empty) empty.classList.add('hidden');
       if (gallery) gallery.classList.remove('hidden');
-      
+
       if (data.thumbnails && data.thumbnails.length > 0) {
         data.thumbnails.forEach((thumb, index) => {
           const div = document.createElement('div');
           div.className = 'relative group aspect-video bg-dark-600 rounded-xl overflow-hidden border-2 border-transparent hover:border-primary transition-all cursor-pointer shadow-lg hover:shadow-xl';
           div.style.opacity = '0';
           div.style.transform = 'scale(0.8)';
-          
+
           // Create image
           const img = document.createElement('img');
           img.src = thumb.url;
           img.alt = thumb.filename;
           img.className = 'w-full h-full object-cover';
-          
+
           // Create overlay with buttons
           const overlay = document.createElement('div');
           overlay.className = 'absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3';
-          
+
           // View button
           const viewBtn = document.createElement('button');
           viewBtn.className = 'w-12 h-12 bg-blue-500 hover:bg-blue-600 active:bg-blue-700 rounded-lg flex items-center justify-center text-white transition-colors shadow-lg touch-manipulation';
@@ -16327,7 +16333,7 @@ async function handleThumbnailManagerUpload(event) {
             e.preventDefault();
             viewThumbnailInManager(thumb.url, thumb.filename);
           };
-          
+
           // Delete button
           const deleteBtn = document.createElement('button');
           deleteBtn.className = 'w-12 h-12 bg-red-500 hover:bg-red-600 active:bg-red-700 rounded-lg flex items-center justify-center text-white transition-colors shadow-lg touch-manipulation';
@@ -16338,20 +16344,20 @@ async function handleThumbnailManagerUpload(event) {
             e.preventDefault();
             deleteThumbnailInManager(thumb.filename, folder);
           };
-          
+
           overlay.appendChild(viewBtn);
           overlay.appendChild(deleteBtn);
-          
+
           // Create filename label
           const label = document.createElement('div');
           label.className = 'absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-2.5 pointer-events-none';
           label.innerHTML = `<p class="text-xs md:text-sm text-white truncate font-medium">${escapeHtml(thumb.filename)}</p>`;
-          
+
           div.appendChild(img);
           div.appendChild(overlay);
           div.appendChild(label);
           gallery.appendChild(div);
-          
+
           // Animate in
           setTimeout(() => {
             div.style.transition = 'all 0.3s ease';
@@ -16359,17 +16365,17 @@ async function handleThumbnailManagerUpload(event) {
             div.style.transform = 'scale(1)';
           }, index * 50);
         });
-        
+
         // Update counts
         const countEl = document.getElementById('thumbnailManagerCount');
         const folderCountEl = document.getElementById('currentFolderThumbnailCount');
         const folderCountMobile = document.getElementById('currentFolderThumbnailCountMobile');
-        
+
         const totalCount = gallery.querySelectorAll(':scope > div').length;
         if (countEl) countEl.textContent = `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`;
         if (folderCountEl) folderCountEl.textContent = totalCount;
         if (folderCountMobile) folderCountMobile.textContent = totalCount;
-        
+
         // Update folder badge with actual count
         if (folder) {
           updateFolderCountBadgeRealtime(folder, totalCount);
@@ -16408,13 +16414,13 @@ function viewThumbnailInManager(url, filename) {
 // Delete thumbnail in manager - REALTIME UPDATE (FIXED)
 async function deleteThumbnailInManager(filename, folder) {
   console.log('[DELETE] Attempting to delete:', filename, 'from folder:', folder);
-  
+
   if (!confirm(`Delete thumbnail "${filename}"?`)) return;
-  
+
   // REALTIME: Langsung hapus dari UI dulu untuk instant feedback
   const thumbnailCards = document.querySelectorAll('#thumbnailManagerGallery > div');
   let deletedCard = null;
-  
+
   thumbnailCards.forEach(card => {
     const img = card.querySelector('img');
     console.log('[DELETE] Checking card, img.alt:', img?.alt, 'vs filename:', filename);
@@ -16427,32 +16433,32 @@ async function deleteThumbnailInManager(filename, folder) {
       card.style.transform = 'scale(0.8)';
     }
   });
-  
+
   if (!deletedCard) {
     console.error('[DELETE] Card not found for filename:', filename);
     showToast('Thumbnail card not found in UI', 'error');
     return;
   }
-  
+
   try {
     // Use the correct endpoint format: DELETE /api/thumbnails/:filename?folder=...
     let url = `/api/thumbnails/${encodeURIComponent(filename)}`;
     if (folder) {
       url += `?folder=${encodeURIComponent(folder)}`;
     }
-    
+
     console.log('[DELETE] API URL:', url);
-    
+
     const response = await fetch(url, {
       method: 'DELETE',
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
     console.log('[DELETE] API Response:', data);
-    
+
     if (data.success) {
       // REALTIME: Remove dari DOM setelah animasi
       setTimeout(() => {
@@ -16460,19 +16466,19 @@ async function deleteThumbnailInManager(filename, folder) {
           deletedCard.remove();
           console.log('[DELETE] Card removed from DOM');
         }
-        
+
         // Update counts
         const countEl = document.getElementById('thumbnailManagerCount');
         const folderCountEl = document.getElementById('currentFolderThumbnailCount');
         const folderCountMobile = document.getElementById('currentFolderThumbnailCountMobile');
-        
+
         const remaining = document.querySelectorAll('#thumbnailManagerGallery > div').length;
         console.log('[DELETE] Remaining thumbnails:', remaining);
-        
+
         if (countEl) countEl.textContent = `${remaining} ${remaining === 1 ? 'item' : 'items'}`;
         if (folderCountEl) folderCountEl.textContent = remaining;
         if (folderCountMobile) folderCountMobile.textContent = remaining;
-        
+
         // Show empty state if no thumbnails left
         if (remaining === 0) {
           const gallery = document.getElementById('thumbnailManagerGallery');
@@ -16480,11 +16486,11 @@ async function deleteThumbnailInManager(filename, folder) {
           if (gallery) gallery.classList.add('hidden');
           if (empty) empty.classList.remove('hidden');
         }
-        
+
         // Update folder count badge with actual count
         updateFolderCountBadgeRealtime(folder, remaining);
       }, 300);
-      
+
       showToast('Thumbnail deleted', 'success');
     } else {
       // Rollback UI if failed
@@ -16509,9 +16515,9 @@ async function deleteThumbnailInManager(filename, folder) {
 // Update folder count badge with actual count (FIXED)
 function updateFolderCountBadgeRealtime(folderName, actualCount) {
   if (!folderName) return;
-  
+
   console.log('[BADGE] Updating folder:', folderName, 'to count:', actualCount);
-  
+
   const folderItems = document.querySelectorAll('.folder-item-manager');
   folderItems.forEach(item => {
     const itemName = item.querySelector('span.truncate')?.textContent;
@@ -16520,7 +16526,7 @@ function updateFolderCountBadgeRealtime(folderName, actualCount) {
       if (badge) {
         console.log('[BADGE] Found badge, updating to:', actualCount);
         badge.textContent = actualCount;
-        
+
         // Animate badge
         badge.style.transition = 'all 0.3s ease';
         badge.style.transform = 'scale(1.3)';
@@ -16543,19 +16549,19 @@ function openRenameFolderModalManager(folderName) {
 // Delete thumbnail folder in manager - REALTIME UPDATE (FIXED WITH LOGGING)
 async function deleteThumbnailFolderManager(folderName) {
   console.log('[DELETE FOLDER] Attempting to delete:', folderName);
-  
+
   if (!confirm(`Yakin ingin menghapus folder "${folderName}" dan semua thumbnailnya?`)) {
     console.log('[DELETE FOLDER] User cancelled');
     return;
   }
-  
+
   // Find the delete button and give instant feedback
   const folderItems = document.querySelectorAll('.folder-item-manager');
   let deletedItem = null;
   let deleteButton = null;
-  
+
   console.log('[DELETE FOLDER] Found', folderItems.length, 'folder items');
-  
+
   folderItems.forEach(item => {
     const itemName = item.querySelector('span.truncate')?.textContent;
     console.log('[DELETE FOLDER] Checking item:', itemName);
@@ -16566,13 +16572,13 @@ async function deleteThumbnailFolderManager(folderName) {
       console.log('[DELETE FOLDER] Found folder to delete!');
     }
   });
-  
+
   if (!deletedItem) {
     console.error('[DELETE FOLDER] Folder item not found in DOM:', folderName);
     showToast('Folder tidak ditemukan', 'error');
     return;
   }
-  
+
   // INSTANT FEEDBACK: Disable button and change appearance
   if (deleteButton) {
     console.log('[DELETE FOLDER] Disabling delete button');
@@ -16581,33 +16587,33 @@ async function deleteThumbnailFolderManager(folderName) {
     deleteButton.style.opacity = '0.5';
     deleteButton.style.pointerEvents = 'none';
   }
-  
+
   // REALTIME: Animate out for instant feedback
   deletedItem.style.transition = 'all 0.3s ease';
   deletedItem.style.opacity = '0';
   deletedItem.style.transform = 'translateX(-20px)';
-  
+
   try {
     const url = `/api/thumbnail-folders/${encodeURIComponent(folderName)}`;
     console.log('[DELETE FOLDER] API URL:', url);
-    
+
     const response = await fetch(url, {
       method: 'DELETE',
       headers: {
         'X-CSRF-Token': getCsrfToken()
       }
     });
-    
+
     const data = await response.json();
     console.log('[DELETE FOLDER] API Response:', data);
-    
+
     if (data.success) {
       showToast('Folder berhasil dihapus', 'success');
-      
+
       // REALTIME: after the fade-out animation, re-render all lists from the server (source of truth)
       setTimeout(async () => {
         await refreshThumbnailFolderLists();
-        
+
         // Decide what to show next based on remaining folders
         const remainingFolders = document.querySelectorAll('.folder-item-manager').length;
         if (remainingFolders === 0) {
@@ -16689,7 +16695,7 @@ async function loadTokenStatus() {
     data.accounts.forEach((account, index) => {
       const statusColor = getTokenStatusColor(account.tokenStatus);
       const statusIcon = getTokenStatusIcon(account.tokenStatus);
-      const lastRefresh = account.lastRefreshedAt 
+      const lastRefresh = account.lastRefreshedAt
         ? new Date(account.lastRefreshedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
         : 'Belum pernah';
 
@@ -16722,11 +16728,11 @@ async function loadTokenStatus() {
     });
 
     // Scheduler info footer
-    const schedulerDot = data.schedulerRunning ? 
-      '<span class="w-1.5 h-1.5 rounded-full bg-green-400 inline-block"></span>' : 
+    const schedulerDot = data.schedulerRunning ?
+      '<span class="w-1.5 h-1.5 rounded-full bg-green-400 inline-block"></span>' :
       '<span class="w-1.5 h-1.5 rounded-full bg-red-400 inline-block"></span>';
-    
-    const lastRun = data.lastRunTime 
+
+    const lastRun = data.lastRunTime
       ? new Date(data.lastRunTime).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
       : '-';
 
@@ -16816,7 +16822,7 @@ async function forceRefreshAllTokens() {
 
     if (data.success) {
       const r = data.results;
-      showToast(`Done! ${r.refreshed} refreshed, ${r.skipped} skipped, ${r.failed} failed`, 
+      showToast(`Done! ${r.refreshed} refreshed, ${r.skipped} skipped, ${r.failed} failed`,
         r.failed > 0 ? 'error' : 'success');
     } else {
       showToast('Failed to refresh tokens', 'error');
@@ -16865,11 +16871,11 @@ function getTokenStatusLabel(status) {
 function toggleTokenStatus() {
   const content = document.getElementById('tokenStatusContent');
   const chevron = document.getElementById('tokenChevron');
-  
+
   if (!content || !chevron) return;
-  
+
   const isHidden = content.style.display === 'none';
-  
+
   if (isHidden) {
     content.style.display = 'block';
     chevron.style.transform = 'rotate(90deg)';
@@ -16908,53 +16914,53 @@ document.addEventListener('keydown', (e) => {
 async function reconnectAllExpired() {
   const btn = event?.target?.closest('button');
   if (!btn) return;
-  
+
   const originalHTML = btn.innerHTML;
-  
+
   try {
     btn.disabled = true;
     btn.innerHTML = '<i class="ti ti-loader animate-spin"></i> <span class="ml-2">Memuat...</span>';
-    
+
     // Get list of expired accounts
     const response = await fetch('/api/youtube/expired-accounts', {
       headers: { 'X-CSRF-Token': getCsrfToken() }
     });
-    
+
     if (!response.ok) {
       throw new Error('Failed to get expired accounts');
     }
-    
+
     const { expiredAccounts } = await response.json();
-    
+
     if (expiredAccounts.length === 0) {
       showToast('✅ Semua akun sudah active!', 'success');
       btn.disabled = false;
       btn.innerHTML = originalHTML;
       return;
     }
-    
+
     console.log(`[Quick Reconnect] Found ${expiredAccounts.length} expired accounts:`, expiredAccounts);
-    
+
     showToast(`🔄 Reconnecting ${expiredAccounts.length} akun...`, 'info');
-    
+
     let successCount = 0;
     let failCount = 0;
-    
+
     // Reconnect each account using OAuth flow
     for (let i = 0; i < expiredAccounts.length; i++) {
       const account = expiredAccounts[i];
-      
+
       try {
         btn.innerHTML = `<i class="ti ti-loader animate-spin"></i> <span class="ml-2">Reconnecting ${i + 1}/${expiredAccounts.length}...</span>`;
-        
+
         console.log(`[Quick Reconnect] Reconnecting account ${account.id}: ${account.channelName}`);
-        
+
         // Use existing OAuth reconnect function
         await reconnectAccountOAuth(account.id, account.channelName);
-        
+
         successCount++;
         console.log(`[Quick Reconnect] ✓ Account ${account.id} reconnected successfully`);
-        
+
         // Wait 2 seconds between reconnects to avoid overwhelming the server
         if (i < expiredAccounts.length - 1) {
           await new Promise(resolve => setTimeout(resolve, 2000));
@@ -16964,12 +16970,12 @@ async function reconnectAllExpired() {
         failCount++;
       }
     }
-    
+
     // Show result
     if (successCount > 0) {
       showToast(`✅ ${successCount} akun berhasil reconnect!`, 'success');
       console.log(`[Quick Reconnect] Complete: ${successCount} success, ${failCount} failed`);
-      
+
       // Reload page after 1.5 seconds to refresh status
       setTimeout(() => {
         location.reload();
@@ -16979,7 +16985,7 @@ async function reconnectAllExpired() {
       btn.disabled = false;
       btn.innerHTML = originalHTML;
     }
-    
+
   } catch (error) {
     console.error('[Quick Reconnect] Error:', error);
     showToast('Error: ' + error.message, 'error');
@@ -16995,31 +17001,31 @@ async function reconnectAllExpired() {
 function dismissExpiredAlertWithBadge() {
   const alert = document.getElementById('expiredTokenAlert');
   const badge = document.getElementById('expiredTokenBadge');
-  
+
   if (!alert) return;
-  
+
   // Animate fade out alert
   alert.style.transition = 'opacity 0.3s, transform 0.3s';
   alert.style.opacity = '0';
   alert.style.transform = 'translateY(-10px)';
-  
+
   setTimeout(() => {
     alert.style.display = 'none';
     alert.style.opacity = '1';
     alert.style.transform = 'translateY(0)';
-    
+
     // Show badge with fade in animation
     if (badge) {
       badge.classList.remove('hidden');
       badge.style.opacity = '0';
       badge.style.transition = 'opacity 0.3s';
-      
+
       setTimeout(() => {
         badge.style.opacity = '1';
       }, 10);
     }
   }, 300);
-  
+
   console.log('[Quick Reconnect] Alert dismissed, badge indicator shown');
 }
 
@@ -17030,31 +17036,31 @@ function dismissExpiredAlertWithBadge() {
 function showExpiredAlert() {
   const alert = document.getElementById('expiredTokenAlert');
   const badge = document.getElementById('expiredTokenBadge');
-  
+
   if (!alert) return;
-  
+
   // Hide badge with fade out
   if (badge) {
     badge.style.transition = 'opacity 0.3s';
     badge.style.opacity = '0';
-    
+
     setTimeout(() => {
       badge.classList.add('hidden');
       badge.style.opacity = '1';
     }, 300);
   }
-  
+
   // Show alert with fade in
   alert.style.display = 'block';
   alert.style.opacity = '0';
   alert.style.transition = 'opacity 0.3s, transform 0.3s';
   alert.style.transform = 'translateY(-10px)';
-  
+
   setTimeout(() => {
     alert.style.opacity = '1';
     alert.style.transform = 'translateY(0)';
   }, 10);
-  
+
   console.log('[Quick Reconnect] Alert expanded from badge');
 }
 
@@ -17069,21 +17075,21 @@ function checkExpiredTokensOnLoad() {
       const response = await fetch('/api/youtube/token-status', {
         headers: { 'X-CSRF-Token': getCsrfToken() }
       });
-      
+
       if (!response.ok) {
         console.warn('[Quick Reconnect] Failed to check token status');
         return;
       }
-      
+
       const status = await response.json();
-      const expired = status.accounts?.filter(a => 
+      const expired = status.accounts?.filter(a =>
         a.tokenStatus === 'expired' || a.tokenStatus === 'error'
       ) || [];
-      
+
       if (expired.length > 0) {
         console.warn(`[Quick Reconnect] ⚠️ ${expired.length} akun expired:`, expired);
         // Alert banner will be shown from EJS template
-        
+
         // If alert banner exists but was hidden, show it
         const alert = document.getElementById('expiredTokenAlert');
         if (alert && alert.style.display === 'none') {
@@ -17119,15 +17125,15 @@ console.log('[Quick Reconnect] Feature loaded ✓');
 function extractCredentialsFromJson(jsonText) {
   try {
     const data = JSON.parse(jsonText);
-    
+
     // Support multiple formats:
     // 1. Direct web/installed format: { "web": { "client_id": "...", "client_secret": "..." } }
     // 2. Wrapper format: { "installed": { ... } }
     // 3. Already extracted: { "client_id": "...", "client_secret": "..." }
-    
+
     let clientId = '';
     let clientSecret = '';
-    
+
     if (data.web) {
       clientId = data.web.client_id || '';
       clientSecret = data.web.client_secret || '';
@@ -17138,7 +17144,7 @@ function extractCredentialsFromJson(jsonText) {
       clientId = data.client_id;
       clientSecret = data.client_secret;
     }
-    
+
     return { clientId, clientSecret };
   } catch (error) {
     console.error('[JSON Parse] Error:', error);
@@ -17156,7 +17162,7 @@ function autoFillCredentials(clientId, clientSecret, formType = 'main') {
     }
     return false;
   }
-  
+
   // Auto-detect modal vs main if needed
   let isModal = (formType === 'modal');
   if (!isModal) {
@@ -17166,9 +17172,9 @@ function autoFillCredentials(clientId, clientSecret, formType = 'main') {
       isModal = true;
     }
   }
-  
+
   let clientIdField, clientSecretField;
-  
+
   if (isModal) {
     clientIdField = document.getElementById('newClientId') || document.getElementById('clientId');
     clientSecretField = document.getElementById('newClientSecret') || document.getElementById('clientSecret');
@@ -17176,32 +17182,32 @@ function autoFillCredentials(clientId, clientSecret, formType = 'main') {
     clientIdField = document.getElementById('clientId') || document.getElementById('newClientId');
     clientSecretField = document.getElementById('clientSecret') || document.getElementById('newClientSecret');
   }
-  
+
   if (clientIdField && clientId) {
     clientIdField.value = clientId;
     try {
       clientIdField.dispatchEvent(new Event('input', { bubbles: true }));
       clientIdField.dispatchEvent(new Event('change', { bubbles: true }));
-    } catch (e) {}
+    } catch (e) { }
   }
-  
+
   if (clientSecretField && clientSecret) {
     clientSecretField.value = clientSecret;
     try {
       clientSecretField.dispatchEvent(new Event('input', { bubbles: true }));
       clientSecretField.dispatchEvent(new Event('change', { bubbles: true }));
-    } catch (e) {}
+    } catch (e) { }
   }
-  
+
   // Visual feedback
   if (clientIdField) clientIdField.classList.add('border-green-500');
   if (clientSecretField) clientSecretField.classList.add('border-green-500');
-  
+
   setTimeout(() => {
     if (clientIdField) clientIdField.classList.remove('border-green-500');
     if (clientSecretField) clientSecretField.classList.remove('border-green-500');
   }, 2000);
-  
+
   // Show success badge
   const badgeId = isModal ? 'modalJsonSuccessBadge' : 'jsonSuccessBadge';
   const badge = document.getElementById(badgeId) || document.getElementById('modalJsonSuccessBadge') || document.getElementById('jsonSuccessBadge');
@@ -17209,10 +17215,10 @@ function autoFillCredentials(clientId, clientSecret, formType = 'main') {
     badge.classList.remove('hidden');
     setTimeout(() => badge.classList.add('hidden'), 5000);
   }
-  
+
   // Show extracted card
   showExtractedCredentialsCard(clientId, clientSecret, isModal);
-  
+
   if (typeof showToast === 'function') {
     showToast('✅ Credentials auto-filled from JSON!', 'success');
   }
@@ -17229,9 +17235,9 @@ function showExtractedCredentialsCard(clientId, clientSecret, isModal = false) {
     card = isModal ? document.getElementById('jsonExtractedCard') : document.getElementById('modalJsonExtractedCard');
   }
   if (!card) return;
-  
+
   const maskedSecret = clientSecret ? (clientSecret.length > 10 ? clientSecret.substring(0, 10) + '...' : clientSecret) : '';
-  
+
   card.innerHTML = `
     <div class="flex items-start gap-2">
       <i class="ti ti-circle-check text-green-400 text-lg mt-0.5"></i>
@@ -17259,10 +17265,10 @@ function showExtractedCredentialsCard(clientId, clientSecret, isModal = false) {
 function handleJsonFileUpload(event, isModal = null) {
   const file = event.target && event.target.files && event.target.files[0];
   if (!file) return;
-  
+
   if (!file.name.endsWith('.json')) {
     if (typeof showToast === 'function') showToast('Please upload a .json file', 'error');
-    try { event.target.value = ''; } catch (e) {}
+    try { event.target.value = ''; } catch (e) { }
     return;
   }
 
@@ -17273,12 +17279,12 @@ function handleJsonFileUpload(event, isModal = null) {
     const isInsideModal = event.target && event.target.closest && event.target.closest('#addAccountModal');
     isModal = Boolean(isInsideModal || isModalVisible || (!document.getElementById('clientId') && document.getElementById('newClientId')));
   }
-  
+
   const reader = new FileReader();
   reader.onload = (e) => {
     const jsonText = e.target.result;
     const { clientId, clientSecret } = extractCredentialsFromJson(jsonText);
-    
+
     if (clientId && clientSecret) {
       autoFillCredentials(clientId, clientSecret, isModal ? 'modal' : 'main');
     } else {
@@ -17286,14 +17292,14 @@ function handleJsonFileUpload(event, isModal = null) {
         showToast('Invalid JSON format. Please upload client_secret.json from Google Cloud Console', 'error');
       }
     }
-    try { event.target.value = ''; } catch (err) {}
+    try { event.target.value = ''; } catch (err) { }
   };
-  
+
   reader.onerror = () => {
     if (typeof showToast === 'function') showToast('Failed to read file', 'error');
-    try { event.target.value = ''; } catch (err) {}
+    try { event.target.value = ''; } catch (err) { }
   };
-  
+
   reader.readAsText(file);
 }
 
@@ -17329,34 +17335,34 @@ function handleJsonDragLeave(event, isModal = null) {
 function handleJsonDrop(event, isModal = null) {
   event.preventDefault();
   event.stopPropagation();
-  
+
   if (isModal === null) {
     const addAccountModal = document.getElementById('addAccountModal');
     const isModalVisible = addAccountModal && !addAccountModal.classList.contains('hidden') && addAccountModal.style.display !== 'none';
     const isInsideModal = event.target && event.target.closest && event.target.closest('#addAccountModal');
     isModal = Boolean(isInsideModal || isModalVisible || (event.currentTarget && event.currentTarget.id === 'modalJsonDropZone'));
   }
-  
+
   const zoneId = isModal ? 'modalJsonDropZone' : 'jsonDropZone';
   const dropZone = (event.currentTarget && event.currentTarget.id ? event.currentTarget : document.getElementById(zoneId)) || document.getElementById('jsonDropZone') || document.getElementById('modalJsonDropZone');
   if (dropZone) {
     dropZone.classList.remove('border-red-500', 'bg-red-500/10');
   }
-  
+
   const files = event.dataTransfer ? event.dataTransfer.files : [];
   if (!files || files.length === 0) return;
-  
+
   const file = files[0];
   if (!file.name.endsWith('.json')) {
     if (typeof showToast === 'function') showToast('Please drop a .json file', 'error');
     return;
   }
-  
+
   const reader = new FileReader();
   reader.onload = (e) => {
     const jsonText = e.target.result;
     const { clientId, clientSecret } = extractCredentialsFromJson(jsonText);
-    
+
     if (clientId && clientSecret) {
       autoFillCredentials(clientId, clientSecret, isModal ? 'modal' : 'main');
     } else {
@@ -17365,11 +17371,11 @@ function handleJsonDrop(event, isModal = null) {
       }
     }
   };
-  
+
   reader.onerror = () => {
     if (typeof showToast === 'function') showToast('Failed to read file', 'error');
   };
-  
+
   reader.readAsText(file);
 }
 
@@ -17380,11 +17386,11 @@ function setupJsonPasteListeners() {
   // Main form fields
   const mainClientId = document.getElementById('clientId');
   const mainClientSecret = document.getElementById('clientSecret');
-  
+
   // Modal form fields
   const modalClientId = document.getElementById('newClientId');
   const modalClientSecret = document.getElementById('newClientSecret');
-  
+
   // Add paste listeners
   [mainClientId, mainClientSecret].forEach(field => {
     if (field) {
@@ -17401,7 +17407,7 @@ function setupJsonPasteListeners() {
       });
     }
   });
-  
+
   [modalClientId, modalClientSecret].forEach(field => {
     if (field) {
       field.addEventListener('paste', (e) => {
@@ -17469,12 +17475,12 @@ function closeAutoPilotCampaignModal() {
 async function populateAutoPilotAccounts() {
   const select = document.getElementById('autoPilotAccountId');
   if (!select) return;
-  
+
   try {
     const res = await fetch('/api/youtube/accounts', { headers: { 'X-CSRF-Token': getCsrfToken() } });
     const data = await res.json();
     const accounts = data.accounts || [];
-    
+
     if (Array.isArray(accounts) && accounts.length > 0) {
       select.innerHTML = accounts.map(a => `<option value="${a.id}">${escapeHtml(a.channelName || 'YouTube Channel #' + a.id)}</option>`).join('');
     } else {
@@ -17720,7 +17726,7 @@ function switchGuideTab(tabName) {
 function copyGuideRedirectUri() {
   const uriEl = document.getElementById('guideRedirectUriText');
   const text = uriEl ? uriEl.innerText.trim() : (window.location.origin + '/api/youtube/oauth/callback');
-  
+
   const showCopiedFeedback = () => {
     const icon = document.getElementById('copyUriIcon');
     const label = document.getElementById('copyUriText');
@@ -17796,7 +17802,7 @@ async function openDuplicateBroadcastModal(broadcastId, accountId = null, trigge
         try {
           const decoded = raw.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
           broadcast = JSON.parse(decoded);
-        } catch (e2) {}
+        } catch (e2) { }
       }
     }
   }
@@ -17908,7 +17914,7 @@ async function submitDuplicateBroadcast(event) {
   event.preventDefault();
   const submitBtn = document.getElementById('duplicateSubmitBtn');
   const origBtnContent = submitBtn ? submitBtn.innerHTML : '';
-  
+
   const title = document.getElementById('duplicateTitle').value.trim();
   const scheduledStartTime = document.getElementById('duplicateScheduledStartTime').value;
   const privacyStatus = document.getElementById('duplicatePrivacyStatus').value;
@@ -17967,7 +17973,7 @@ async function submitDuplicateBroadcast(event) {
     if (data.success) {
       showToast('Siaran berhasil diduplikat!', 'success');
       closeDuplicateBroadcastModal();
-      
+
       // Clear cache and refresh list in background
       if (typeof window.refreshStudioAndControlRoom === 'function') {
         window.refreshStudioAndControlRoom();

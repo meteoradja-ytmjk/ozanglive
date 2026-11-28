@@ -12752,14 +12752,31 @@ app.post('/api/youtube/broadcasts', isAuthenticated, upload.single('thumbnail'),
       if (isStartImmediately && createdStream && (req.body.videoId || videoId || createdStream.video_id)) {
         if (typeof streamingService !== 'undefined' && typeof streamingService.startStream === 'function') {
           try {
-            streamStartResult = await streamingService.startStream(createdStream.id, { skipYouTubePreSync: true });
-            console.log('[API] Stream engine started immediately for stream ID:', createdStream.id, 'result:', streamStartResult);
-            if (streamStartResult && streamStartResult.success) {
-              await Stream.update(createdStream.id, { status: 'live', schedule_time: null }).catch(() => {});
-              createdStream.status = 'live';
-              createdStream.schedule_time = null;
-            } else {
-              await Stream.update(createdStream.id, { status: 'offline' }).catch(() => {});
+            const startPromise = streamingService.startStream(createdStream.id, { skipYouTubePreSync: true })
+              .then(async (resObj) => {
+                console.log('[API] Stream engine started immediately for stream ID:', createdStream.id, 'result:', resObj);
+                if (resObj && resObj.success) {
+                  await Stream.update(createdStream.id, { status: 'live', schedule_time: null }).catch(() => {});
+                  createdStream.status = 'live';
+                  createdStream.schedule_time = null;
+                } else {
+                  await Stream.update(createdStream.id, { status: 'offline' }).catch(() => {});
+                }
+                return resObj;
+              })
+              .catch(async (startErr) => {
+                console.error('[API] Error starting stream engine immediately:', startErr.message);
+                await Stream.update(createdStream.id, { status: 'offline' }).catch(() => {});
+                return { success: false, error: startErr.message };
+              });
+
+            // Wait up to 4 seconds so fast starts return exact status, while heavy audio/video playlists finish in background without HTTP 524/504 timeout
+            const raceTimeout = new Promise((resolve) =>
+              setTimeout(() => resolve({ success: true, startingInBackground: true }), 4000)
+            );
+            streamStartResult = await Promise.race([startPromise, raceTimeout]);
+            if (streamStartResult && streamStartResult.startingInBackground) {
+              console.log('[API] Stream startup continuing in background for stream ID:', createdStream.id);
             }
           } catch (startErr) {
             console.error('[API] Error starting stream engine immediately:', startErr.message);

@@ -1579,10 +1579,18 @@ function prerenderGaplessAudio(audioPaths, outputFile) {
       } catch (_) {}
     }
 
+    // 2. FAST-PATH FOR LARGE PLAYLISTS (>10 tracks):
+    // Decoding 10+ tracks simultaneously in filter_complex can exceed 1GB VPS RAM or stall startup.
+    // Use instant concat demuxer fallback so the live stream starts in 0ms without timeout.
+    if (audioPaths.length > 10) {
+      console.log(`[StreamingService] Playlist has ${audioPaths.length} tracks (>10); using instant concat playlist mode.`);
+      return resolve(createConcatTextFallback(audioPaths, outputFile));
+    }
+
     const tempOut = outputFile + '.tmp.m4a';
     try { if (fs.existsSync(tempOut)) fs.unlinkSync(tempOut); } catch (_) {}
 
-    // 2. FAST NORMALIZED CONCAT FILTER:
+    // 3. FAST NORMALIZED CONCAT FILTER:
     // Instead of deep acrossfade chains that buffer-overflow on 10+ tracks and take >1 minute,
     // this directly normalizes all audio inputs to 44.1kHz stereo and concatenates them with
     // sample-accurate precision in seconds, preserving EVERY track in the playlist.
@@ -1611,6 +1619,22 @@ function prerenderGaplessAudio(audioPaths, outputFile) {
 
     const proc = spawn(ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let stderrTail = '';
+    let settled = false;
+    const finish = (resPath) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(mergeTimeout);
+      resolve(resPath);
+    };
+
+    // Safety timeout (25s) so a slow/stalled audio merge never blocks stream startup
+    const mergeTimeout = setTimeout(() => {
+      console.warn(`[StreamingService] Audio merge timed out after 25s for ${audioPaths.length} tracks; falling back to instant concat playlist.`);
+      try { proc.kill('SIGKILL'); } catch (_) {}
+      try { if (fs.existsSync(tempOut)) fs.unlinkSync(tempOut); } catch (_) {}
+      finish(createConcatTextFallback(audioPaths, outputFile));
+    }, 25000);
+
     proc.stderr.on('data', (chunk) => {
       stderrTail = (stderrTail + chunk.toString()).slice(-4096);
     });
@@ -1618,22 +1642,23 @@ function prerenderGaplessAudio(audioPaths, outputFile) {
     proc.on('error', (err) => {
       console.error('[StreamingService] prerenderGaplessAudio spawn error:', err.message);
       // Fallback: Generate multi-track concat text file so all 10+ tracks still play!
-      resolve(createConcatTextFallback(audioPaths, outputFile));
+      finish(createConcatTextFallback(audioPaths, outputFile));
     });
 
     proc.on('close', (code) => {
+      if (settled) return;
       if (code === 0 && fs.existsSync(tempOut) && fs.statSync(tempOut).size > 1000) {
         try {
           if (fs.existsSync(outputFile)) fs.unlinkSync(outputFile);
           fs.renameSync(tempOut, outputFile);
         } catch (_) {}
         console.log(`[StreamingService] ✅ Seamlessly merged ${audioPaths.length} audio tracks to: ${outputFile}`);
-        resolve(outputFile);
+        finish(outputFile);
       } else {
         console.warn(`[StreamingService] Audio merge filter exit=${code} (stderr=${stderrTail.slice(-300)}). Activating multi-track concat playlist fallback...`);
         try { if (fs.existsSync(tempOut)) fs.unlinkSync(tempOut); } catch (_) {}
         // Fallback: Generate multi-track concat text file so all 10+ tracks still play!
-        resolve(createConcatTextFallback(audioPaths, outputFile));
+        finish(createConcatTextFallback(audioPaths, outputFile));
       }
     });
   });
