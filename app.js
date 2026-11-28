@@ -12270,8 +12270,10 @@ app.post('/api/youtube/broadcasts', isAuthenticated, upload.single('thumbnail'),
       try {
         const isPinnedMode = !!(pinnedThumbnailFromRequest || req.body.thumbnailMode === 'pinned');
         const chosenPath = (isPinnedMode && pinnedThumbnailFromRequest) ? pinnedThumbnailFromRequest : thumbnailPath.trim();
-        const normalizedChosen = chosenPath.replace(/^\//, '');
-        const fullPath = path.isAbsolute(chosenPath) ? chosenPath : path.join(__dirname, 'public', normalizedChosen);
+        const normalizedChosen = chosenPath.replace(/^\/+/, '');
+        const fullPath = (/^\/?uploads[\/\\]/i.test(chosenPath) || !path.isAbsolute(chosenPath) || !fs.existsSync(chosenPath))
+          ? path.join(__dirname, 'public', normalizedChosen)
+          : chosenPath;
         console.log(`[API] Using ${isPinnedMode ? 'pinned' : 'user-selected'} thumbnail:`, chosenPath);
         if (fs.existsSync(fullPath)) {
           const imageBuffer = fs.readFileSync(fullPath);
@@ -13020,8 +13022,10 @@ app.put('/api/youtube/broadcasts/:id', isAuthenticated, async (req, res) => {
     const targetThumbPath = pinnedThumbnail || thumbnailPath;
     if (targetThumbPath && credentials && !String(req.params.id).startsWith('scheduled_stream_')) {
       try {
-        const normalizedThumb = targetThumbPath.replace(/^\//, '');
-        const fullThumbPath = path.isAbsolute(targetThumbPath) ? targetThumbPath : path.join(__dirname, 'public', normalizedThumb);
+        const normalizedThumb = targetThumbPath.replace(/^\/+/, '');
+        const fullThumbPath = (/^\/?uploads[\/\\]/i.test(targetThumbPath) || !path.isAbsolute(targetThumbPath) || !fs.existsSync(targetThumbPath))
+          ? path.join(__dirname, 'public', normalizedThumb)
+          : targetThumbPath;
         if (fs.existsSync(fullThumbPath)) {
           const thumbBuffer = fs.readFileSync(fullThumbPath);
           const thumbAccessToken = await youtubeService.getAccessToken(credentials.clientId, credentials.clientSecret, credentials.refreshToken, 0, credentials.id, 0, credentials.id);

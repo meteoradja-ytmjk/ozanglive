@@ -1887,8 +1887,10 @@ class ScheduleService {
       
       // Priority 1: Use pinned thumbnail if explicitly set and not ignored
       if (!ignorePinned && pinnedThumbnail) {
-        const normalizedPinned = pinnedThumbnail.replace(/^\//, '');
-        fullPath = path.isAbsolute(pinnedThumbnail) ? pinnedThumbnail : path.join(__dirname, '..', 'public', normalizedPinned);
+        const normalizedPinned = pinnedThumbnail.replace(/^\/+/, '');
+        fullPath = (/^\/?uploads[\/\\]/i.test(pinnedThumbnail) || !path.isAbsolute(pinnedThumbnail) || !fs.existsSync(pinnedThumbnail))
+          ? path.join(__dirname, '..', 'public', normalizedPinned)
+          : pinnedThumbnail;
         if (fs.existsSync(fullPath)) {
           console.log(`[ScheduleService] Using pinned thumbnail: ${pinnedThumbnail}`);
           usedPinned = true;
@@ -1919,8 +1921,10 @@ class ScheduleService {
       
       // Priority 3: Fallback to specific thumbnail_path if no folder or selection failed
       if (!fullPath && thumbnailPath) {
-        const normalizedPath = thumbnailPath.replace(/^\//, '');
-        fullPath = path.isAbsolute(thumbnailPath) ? thumbnailPath : path.join(__dirname, '..', 'public', normalizedPath);
+        const normalizedPath = thumbnailPath.replace(/^\/+/, '');
+        fullPath = (/^\/?uploads[\/\\]/i.test(thumbnailPath) || !path.isAbsolute(thumbnailPath) || !fs.existsSync(thumbnailPath))
+          ? path.join(__dirname, '..', 'public', normalizedPath)
+          : thumbnailPath;
       }
       
       if (!fullPath || !fs.existsSync(fullPath)) {

@@ -439,9 +439,9 @@ async function ensureFreshYouTubeBroadcastForStream(stream) {
 
         // Priority 1: Use pinned thumbnail if explicitly set!
         if (pinnedThumb) {
-          const absPath = path.isAbsolute(pinnedThumb)
-            ? pinnedThumb
-            : path.join(__dirname, '..', 'public', pinnedThumb.replace(/^\//, ''));
+          const absPath = (/^\/?uploads[\/\\]/i.test(pinnedThumb) || !path.isAbsolute(pinnedThumb) || !fs.existsSync(pinnedThumb))
+            ? path.join(__dirname, '..', 'public', pinnedThumb.replace(/^\/+/, ''))
+            : pinnedThumb;
           if (fs.existsSync(absPath)) {
             const buf = fs.readFileSync(absPath);
             await safeUploadThumb(buf);
@@ -455,9 +455,9 @@ async function ensureFreshYouTubeBroadcastForStream(stream) {
 
         // Priority 2: Use user-selected thumbnail if explicitly chosen (overrides automatic folder rotation)
         if (!uploaded && specificThumb) {
-          const absPath = path.isAbsolute(specificThumb)
-            ? specificThumb
-            : path.join(__dirname, '..', 'public', specificThumb.replace(/^\//, ''));
+          const absPath = (/^\/?uploads[\/\\]/i.test(specificThumb) || !path.isAbsolute(specificThumb) || !fs.existsSync(specificThumb))
+            ? path.join(__dirname, '..', 'public', specificThumb.replace(/^\/+/, ''))
+            : specificThumb;
           if (fs.existsSync(absPath)) {
             const buf = fs.readFileSync(absPath);
             await safeUploadThumb(buf);
@@ -517,7 +517,9 @@ async function ensureFreshYouTubeBroadcastForStream(stream) {
 
           const thumbRes = await scheduleService.getSequentialThumbnailFromFolder(stream.user_id, currentFolder, currentIndex);
           if (thumbRes && thumbRes.path) {
-            const absPath = path.isAbsolute(thumbRes.path) ? thumbRes.path : path.join(__dirname, '..', 'public', thumbRes.path.replace(/^\//, ''));
+            const absPath = (/^\/?uploads[\/\\]/i.test(thumbRes.path) || !path.isAbsolute(thumbRes.path) || !fs.existsSync(thumbRes.path))
+              ? path.join(__dirname, '..', 'public', thumbRes.path.replace(/^\/+/, ''))
+              : thumbRes.path;
             if (fs.existsSync(absPath)) {
               const buf = fs.readFileSync(absPath);
               await safeUploadThumb(buf);
