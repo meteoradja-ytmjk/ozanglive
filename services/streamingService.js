@@ -1513,7 +1513,7 @@ function createConcatTextFallback(audioPaths, baseFile) {
 function getAudioPlaylistHash(audioPaths) {
   try {
     const crypto = require('crypto');
-    let str = '';
+    let str = 'seamless_v2:';
     for (const p of audioPaths) {
       try {
         const stat = fs.statSync(p);
@@ -1592,18 +1592,29 @@ function prerenderGaplessAudio(audioPaths, outputFile) {
     const tempOut = outputFile + '.tmp.m4a';
     try { if (fs.existsSync(tempOut)) fs.unlinkSync(tempOut); } catch (_) {}
 
-    // 3. FAST NORMALIZED CONCAT FILTER:
-    // Instead of deep acrossfade chains that buffer-overflow on 10+ tracks and take >1 minute,
-    // this directly normalizes all audio inputs to 44.1kHz stereo and concatenates them with
-    // sample-accurate precision in seconds, preserving EVERY track in the playlist.
+    // 3. SEAMLESS CROSSFADE + SILENCE TRIM FILTER:
+    // Normalize every track to 44.1kHz stereo, trim leading silence (zero extra RAM),
+    // and smoothly crossfade (1.5s triangular curve) between consecutive tracks so
+    // transitions feel completely seamless with zero audible pause/gap.
     const args = [];
     audioPaths.forEach((p) => {
       args.push('-i', p);
     });
 
-    const normFilters = audioPaths.map((_, i) => `[${i}:a]aformat=sample_rates=44100:channel_layouts=stereo,aresample=44100[fnorm${i}]`).join(';');
-    const concatInputs = audioPaths.map((_, i) => `[fnorm${i}]`).join('');
-    const filter = `${normFilters};${concatInputs}concat=n=${audioPaths.length}:v=0:a=1[aout]`;
+    const normFilters = audioPaths.map((_, i) =>
+      `[${i}:a]aformat=sample_rates=44100:channel_layouts=stereo,aresample=44100:async=1,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-48dB[fnorm${i}]`
+    );
+
+    const crossfadeSteps = [];
+    let prevLabel = 'fnorm0';
+    for (let i = 1; i < audioPaths.length; i++) {
+      const isLast = i === audioPaths.length - 1;
+      const outLabel = isLast ? 'aout' : `cf${i}`;
+      crossfadeSteps.push(`[${prevLabel}][fnorm${i}]acrossfade=d=1.5:c1=tri:c2=tri[${outLabel}]`);
+      prevLabel = outLabel;
+    }
+
+    const filter = `${normFilters.join(';')};${crossfadeSteps.join(';')}`;
 
     args.push(
       '-filter_complex', filter,
@@ -1629,13 +1640,13 @@ function prerenderGaplessAudio(audioPaths, outputFile) {
       resolve(resPath);
     };
 
-    // Safety timeout (25s) so a slow/stalled audio merge never blocks stream startup
+    // Safety timeout (45s) so a slow/stalled audio merge never blocks stream startup
     const mergeTimeout = setTimeout(() => {
-      console.warn(`[StreamingService] Audio merge timed out after 25s for ${audioPaths.length} tracks; falling back to instant concat playlist.`);
+      console.warn(`[StreamingService] Audio merge timed out after 45s for ${audioPaths.length} tracks; falling back to instant concat playlist.`);
       try { proc.kill('SIGKILL'); } catch (_) {}
       try { if (fs.existsSync(tempOut)) fs.unlinkSync(tempOut); } catch (_) {}
       finish(createConcatTextFallback(audioPaths, outputFile));
-    }, 25000);
+    }, 45000);
 
     proc.stderr.on('data', (chunk) => {
       stderrTail = (stderrTail + chunk.toString()).slice(-4096);
