@@ -506,739 +506,160 @@ async function renderLoopVideo({
     }
     
     // ========================================
-    // SPECIAL CASE: Mute video without audio (video only, no audio)
+    // UNIFIED ULTRA-FAST SINGLE-PASS STREAM COPY PIPELINE
+    // Uses 1-pass (-c:v copy -c:a copy) directly to output without intermediate temp files.
+    // Falls back to 1-pass (-c:v copy -c:a aac) if audio codecs differ, and only re-encodes
+    // video (libx264) if multiple videos have incompatible codecs/resolutions.
     // ========================================
-    if (muteVideoAudio && (!audioPaths || audioPaths.length === 0)) {
-      console.log('[RENDER] 🔇 MUTE MODE: Video only (no audio)');
-      
-      if (videoPaths.length === 1) {
-        // Single video - just trim and remove audio
-        const videoPath = videoPaths[0];
-        if (!fs.existsSync(videoPath)) throw new Error(`Video not found: ${videoPath}`);
-        
-        const videoMeta = await ffprobeAsync(videoPath);
-        const videoDuration = Number(videoMeta?.format?.duration || 0);
-        
-        if (videoDuration >= effectiveTargetDuration) {
-          // Video long enough - just trim and remove audio
-          console.log('[RENDER] Trimming video and removing audio');
-          await runFfmpeg((cmd) => {
-            return cmd
-              .input(videoPath)
-              .outputOptions([
-                '-t', String(effectiveTargetDuration),
-                '-c:v', 'copy',
-                '-an', // Remove audio
-                '-movflags', '+faststart'
-              ])
-              .output(outputPath);
-          }, {
-            onProgress: (p) => {
-              const progress = calcProgress(p.timemark, effectiveTargetDuration, 5, 99);
-              onProgress?.(progress);
-            }
-          });
-        } else {
-          // Need to loop video
-          console.log('[RENDER] Looping video and removing audio');
-          const videoLoops = Math.ceil(effectiveTargetDuration / videoDuration) + 1;
-          const videoConcatFile = path.join(workDir, 'video-loop.txt');
-          const videoLines = Array(videoLoops).fill(`file '${formatConcatPath(videoPath)}'`);
-          fs.writeFileSync(videoConcatFile, videoLines.join('\n'), 'utf8');
-          
-          await runFfmpeg((cmd) => {
-            return cmd
-              .input(videoConcatFile)
-              .inputOptions(['-f', 'concat', '-safe', '0'])
-              .outputOptions([
-                '-t', String(effectiveTargetDuration),
-                '-c:v', 'copy',
-                '-an', // Remove audio
-                '-movflags', '+faststart'
-              ])
-              .output(outputPath);
-          }, {
-            onProgress: (p) => {
-              const progress = calcProgress(p.timemark, effectiveTargetDuration, 5, 99);
-              onProgress?.(progress);
-            }
-          });
-        }
-        
-        const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
-        console.log('[RENDER] ========================================');
-        console.log('[RENDER] 🔇 COMPLETED IN', elapsedSeconds, 'SECONDS (MUTE MODE)');
-        console.log('[RENDER] ========================================');
-        return outputPath;
-      }
-    }
-    
-    // ========================================
-    // OPTIMIZATION: 1 video + 1 audio = ULTRA FAST MODE
-    // ========================================
-    if (videoPaths.length === 1 && audioPaths?.length === 1) {
-      console.log('[RENDER] ⚡⚡⚡ ULTRA FAST MODE: Single video + audio');
-      const videoPath = videoPaths[0];
-      const audioPath = audioPaths[0];
-      
-      // Validate files exist
-      if (!fs.existsSync(videoPath)) throw new Error(`Video not found: ${videoPath}`);
-      if (!fs.existsSync(audioPath)) throw new Error(`Audio not found: ${audioPath}`);
-      
-      console.log('[RENDER] Video:', videoPath);
-      console.log('[RENDER] Audio:', audioPath);
-      
-      // Get durations
-      const videoMeta = await ffprobeAsync(videoPath);
-      const audioMeta = await ffprobeAsync(audioPath);
-      const videoDuration = Number(videoMeta?.format?.duration || 0);
-      const audioDuration = Number(audioMeta?.format?.duration || 0);
-      
-      console.log('[RENDER] Video duration:', videoDuration, 's');
-      console.log('[RENDER] Audio duration:', audioDuration, 's');
-      console.log('[RENDER] Target duration:', effectiveTargetDuration, 's');
-      
-      // Check if we need to loop or can use direct
-      const needVideoLoop = videoDuration < effectiveTargetDuration;
-      const needAudioLoop = audioDuration < effectiveTargetDuration;
-      
-      if (!needVideoLoop && !needAudioLoop) {
-        // CASE 1: Both long enough - Direct trim
-        console.log('[RENDER] ⚡ CASE 1: Direct trim');
-        console.log('[RENDER] Mute Video Audio:', muteVideoAudio);
-        console.log('[RENDER] Using audio file - GUARANTEED AUDIO OUTPUT');
-        console.log('[RENDER] Target duration:', effectiveTargetDuration, 's');
-        
-        // Emit initial progress
-        onProgress?.(15);
-        
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(videoPath)
-            .input(audioPath)
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:v', 'copy',
-              '-c:a', 'aac',
-              '-b:a', '192k',
-              '-ar', '44100',
-              '-ac', '2',
-              '-map', '0:v:0',
-              '-map', '1:a:0',
-              '-movflags', '+faststart'
-            ])
-            .output(actualOutputPath);
-        }, {
-          onProgress: (p) => {
-            const progress = calcProgress(p.timemark, effectiveTargetDuration, 15, 99);
-            console.log(`[RENDER] Progress: ${progress}% - ${p.timemark}`);
-            onProgress?.(progress);
-          }
-        });
-        
-        const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
-        console.log('[RENDER] ========================================');
-        console.log('[RENDER] ⚡ COMPLETED IN', elapsedSeconds, 'SECONDS (ULTRA FAST)');
-        console.log('[RENDER] ========================================');
-        return await finalizeWithVisualizer(outputPath);
-        
-      } else if (needVideoLoop && !needAudioLoop) {
-        // CASE 2: Loop video, trim audio
-        console.log('[RENDER] ⚡ CASE 2: Loop video + trim audio');
-        
-        const videoLoops = Math.ceil(effectiveTargetDuration / videoDuration) + 1;
-        console.log('[RENDER] Video loops needed:', videoLoops);
-        
-        // Create video concat file
-        const videoConcatFile = path.join(workDir, 'video-loop.txt');
-        const videoLines = Array(videoLoops).fill(`file '${formatConcatPath(videoPath)}'`);
-        fs.writeFileSync(videoConcatFile, videoLines.join('\n'), 'utf8');
-        
-        // Loop video with stream copy
-        const loopedVideo = path.join(workDir, 'video-looped.mp4');
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(videoConcatFile)
-            .inputOptions(['-f', 'concat', '-safe', '0'])
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:v', 'copy',
-              '-movflags', '+faststart'
-            ])
-            .output(loopedVideo);
-        }, {
-          onProgress: (p) => {
-            const progress = calcProgress(p.timemark, effectiveTargetDuration, 5, 50);
-            onProgress?.(progress);
-          }
-        });
-        
-        // Combine with audio
-        console.log('[RENDER] Combining looped video with audio');
-        console.log('[RENDER] Mute Video Audio:', muteVideoAudio);
-        console.log('[RENDER] Using audio file - GUARANTEED AUDIO OUTPUT');
-        console.log('[RENDER] Target duration:', effectiveTargetDuration, 's');
-        
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(loopedVideo)
-            .input(audioPath)
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:v', 'copy',
-              '-c:a', 'aac',
-              '-b:a', '192k',
-              '-ar', '44100',
-              '-ac', '2',
-              '-map', '0:v:0',
-              '-map', '1:a:0'
-            , '-movflags', '+faststart'])
-            .output(outputPath);
-        }, {
-          onProgress: (p) => {
-            const progress = calcProgress(p.timemark, effectiveTargetDuration, 50, 99);
-            console.log(`[RENDER] Progress: ${progress}% - ${p.timemark}`);
-            onProgress?.(progress);
-          }
-        });
-        
-        const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
-        console.log('[RENDER] ========================================');
-        console.log('[RENDER] ⚡ COMPLETED IN', elapsedSeconds, 'SECONDS (FAST)');
-        console.log('[RENDER] ========================================');
-        return await finalizeWithVisualizer(outputPath);
-        
-      } else if (!needVideoLoop && needAudioLoop) {
-        // CASE 3: Trim video, loop audio
-        console.log('[RENDER] ⚡ CASE 3: Trim video + loop audio');
-        
-        const audioLoops = Math.ceil(effectiveTargetDuration / audioDuration) + 1;
-        console.log('[RENDER] Audio loops needed:', audioLoops);
-        
-        // Create audio concat file
-        const audioConcatFile = path.join(workDir, 'audio-loop.txt');
-        const audioLines = Array(audioLoops).fill(`file '${formatConcatPath(audioPath)}'`);
-        fs.writeFileSync(audioConcatFile, audioLines.join('\n'), 'utf8');
-        
-        // Loop audio with fast AAC re-encode (guarantees compatibility with mp3/wav/aac and avoids movflags crash)
-        const loopedAudio = path.join(workDir, 'audio-looped.m4a');
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(audioConcatFile)
-            .inputOptions(['-f', 'concat', '-safe', '0'])
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:a', 'aac',
-              '-b:a', '192k',
-              '-ar', '44100',
-              '-ac', '2'
-            ])
-            .output(loopedAudio);
-        }, {
-          onProgress: (p) => {
-            const progress = calcProgress(p.timemark, effectiveTargetDuration, 5, 50);
-            onProgress?.(progress);
-          }
-        });
-        
-        console.log('[RENDER] Combining video with looped audio');
-        console.log('[RENDER] Mute Video Audio:', muteVideoAudio);
-        console.log('[RENDER] Using audio file - GUARANTEED AUDIO OUTPUT');
-        console.log('[RENDER] Target duration:', effectiveTargetDuration, 's');
-        
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(videoPath)
-            .input(loopedAudio)
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:v', 'copy',
-              '-c:a', 'copy',
-              '-map', '0:v:0',
-              '-map', '1:a:0'
-            , '-movflags', '+faststart'])
-            .output(outputPath);
-        }, {
-          onProgress: (p) => {
-            const progress = calcProgress(p.timemark, effectiveTargetDuration, 50, 99);
-            console.log(`[RENDER] Progress: ${progress}% - ${p.timemark}`);
-            onProgress?.(progress);
-          }
-        });
-        
-        const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
-        console.log('[RENDER] ========================================');
-        console.log('[RENDER] ⚡ COMPLETED IN', elapsedSeconds, 'SECONDS (FAST)');
-        console.log('[RENDER] ========================================');
-        return await finalizeWithVisualizer(outputPath);
-        
-      } else {
-        // CASE 4: Both need looping
-        console.log('[RENDER] ⚡ CASE 4: Loop both video + audio');
-        
-        const videoLoops = Math.ceil(effectiveTargetDuration / videoDuration) + 1;
-        const audioLoops = Math.ceil(effectiveTargetDuration / audioDuration) + 1;
-        console.log('[RENDER] Video loops:', videoLoops, '| Audio loops:', audioLoops);
-        
-        // Create concat files
-        const videoConcatFile = path.join(workDir, 'video-loop.txt');
-        const audioConcatFile = path.join(workDir, 'audio-loop.txt');
-        const videoLines = Array(videoLoops).fill(`file '${formatConcatPath(videoPath)}'`);
-        const audioLines = Array(audioLoops).fill(`file '${formatConcatPath(audioPath)}'`);
-        fs.writeFileSync(videoConcatFile, videoLines.join('\n'), 'utf8');
-        fs.writeFileSync(audioConcatFile, audioLines.join('\n'), 'utf8');
-        
-        // Loop video
-        const loopedVideo = path.join(workDir, 'video-looped.mp4');
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(videoConcatFile)
-            .inputOptions(['-f', 'concat', '-safe', '0'])
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:v', 'copy',
-              '-movflags', '+faststart'
-            ])
-            .output(loopedVideo);
-        }, {
-          onProgress: (p) => {
-            const progress = calcProgress(p.timemark, effectiveTargetDuration, 5, 33);
-            onProgress?.(progress);
-          }
-        });
-        
-        // Loop audio with AAC encoding (universal support for any format, no container mismatch)
-        const loopedAudio = path.join(workDir, 'audio-looped.m4a');
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(audioConcatFile)
-            .inputOptions(['-f', 'concat', '-safe', '0'])
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:a', 'aac',
-              '-b:a', '192k',
-              '-ar', '44100',
-              '-ac', '2'
-            ])
-            .output(loopedAudio);
-        }, {
-          onProgress: (p) => {
-            const progress = 33 + calcProgress(p.timemark, effectiveTargetDuration, 5, 33);
-            onProgress?.(progress);
-          }
-        });
-        
-        // Combine
-        console.log('[RENDER] Combining looped video with looped audio');
-        console.log('[RENDER] Mute Video Audio:', muteVideoAudio);
-        console.log('[RENDER] Using audio file - GUARANTEED AUDIO OUTPUT');
-        console.log('[RENDER] Target duration:', effectiveTargetDuration, 's');
-        
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(loopedVideo)
-            .input(loopedAudio)
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:v', 'copy',
-              '-c:a', 'copy',
-              '-map', '0:v:0',
-              '-map', '1:a:0'
-            , '-movflags', '+faststart'])
-            .output(outputPath);
-        }, {
-          onProgress: (p) => {
-            const progress = 66 + calcProgress(p.timemark, effectiveTargetDuration, 5, 33);
-            console.log(`[RENDER] Progress: ${progress}% - ${p.timemark}`);
-            onProgress?.(progress);
-          }
-        });
-        
-        const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
-        console.log('[RENDER] ========================================');
-        console.log('[RENDER] ⚡ COMPLETED IN', elapsedSeconds, 'SECONDS (FAST)');
-        console.log('[RENDER] ========================================');
-        return await finalizeWithVisualizer(outputPath);
-      }
-    }
-    
-    // ========================================
-    // OPTIMIZATION 2: 1 video + multiple audios = FAST MODE
-    // ========================================
-    if (videoPaths.length === 1 && audioPaths?.length > 1) {
-      console.log('[RENDER] ⚡⚡ FAST MODE: Single video + multiple audios');
-      const videoPath = videoPaths[0];
-      
-      // Validate video exists
-      if (!fs.existsSync(videoPath)) throw new Error(`Video not found: ${videoPath}`);
-      
-      console.log('[RENDER] Video:', videoPath);
-      console.log('[RENDER] Audios:', audioPaths.length);
-      
-      // Get video duration
-      const videoMeta = await ffprobeAsync(videoPath);
-      const videoDuration = Number(videoMeta?.format?.duration || 0);
-      console.log('[RENDER] Video duration:', videoDuration, 's');
-      console.log('[RENDER] Target duration:', effectiveTargetDuration, 's');
-      
-      // Get audio durations
-      const audioDurations = await Promise.all(audioPaths.map(async (audioPath) => {
-        const meta = await ffprobeAsync(audioPath);
-        return Number(meta?.format?.duration || 0);
-      }));
-      const totalAudioDuration = audioDurations.reduce((sum, val) => sum + val, 0);
-      console.log('[RENDER] Total audio duration:', totalAudioDuration, 's');
-      
-      // Calculate loops needed
-      const audioLoops = Math.ceil(effectiveTargetDuration / totalAudioDuration) + 1;
-      console.log('[RENDER] Audio loops needed:', audioLoops);
-      
-      // Create audio concat file
-      const audioConcatFile = path.join(workDir, 'audios.txt');
-      const audioLines = [];
-      for (let i = 0; i < audioLoops; i++) {
-        audioPaths.forEach(aPath => {
-          audioLines.push(`file '${formatConcatPath(aPath)}'`);
-        });
-      }
-      fs.writeFileSync(audioConcatFile, audioLines.join('\n'), 'utf8');
-      console.log('[RENDER] Audio concat file created');
-      
-      // Merge audios with AAC encoding
-      const mergedAudio = path.join(workDir, 'audio-merged.m4a');
-      console.log('[RENDER] Step 1/2: Merging audios...');
-      
-      await runFfmpeg((cmd) => {
-        return cmd
-          .input(audioConcatFile)
-          .inputOptions(['-f', 'concat', '-safe', '0'])
-          .outputOptions([
-            '-t', String(effectiveTargetDuration),
-            '-c:a', 'aac',
-            '-b:a', '192k',
-            '-ar', '44100',
-            '-ac', '2'
-          ])
-          .output(mergedAudio);
-      }, {
-        onProgress: (p) => {
-          const progress = calcProgress(p.timemark, effectiveTargetDuration, 5, 50);
-          console.log(`[RENDER] Audio merge: ${progress}%`);
-          onProgress?.(progress);
-        }
-      });
-      
-      console.log('[RENDER] Audios merged ✓');
-      
-      // Check if video needs looping
-      const needVideoLoop = videoDuration < effectiveTargetDuration;
-      
-      if (needVideoLoop) {
-        // Loop video then combine
-        console.log('[RENDER] Step 2/2: Loop video + combine (stream copy)...');
-        
-        const videoLoops = Math.ceil(effectiveTargetDuration / videoDuration) + 1;
-        console.log('[RENDER] Video loops needed:', videoLoops);
-        
-        const videoConcatFile = path.join(workDir, 'video-loop.txt');
-        const videoLines = Array(videoLoops).fill(`file '${formatConcatPath(videoPath)}'`);
-        fs.writeFileSync(videoConcatFile, videoLines.join('\n'), 'utf8');
-        
-        // Loop video
-        const loopedVideo = path.join(workDir, 'video-looped.mp4');
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(videoConcatFile)
-            .inputOptions(['-f', 'concat', '-safe', '0'])
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:v', 'copy',
-              '-movflags', '+faststart'
-            ])
-            .output(loopedVideo);
-        }, {
-          onProgress: (p) => {
-            const progress = calcProgress(p.timemark, effectiveTargetDuration, 50, 75);
-            onProgress?.(progress);
-          }
-        });
-        
-        // Combine
-        console.log('[RENDER] Combining looped video with merged audio');
-        console.log('[RENDER] Mute Video Audio:', muteVideoAudio);
-        console.log('[RENDER] Using audio file - GUARANTEED AUDIO OUTPUT');
-        console.log('[RENDER] Target duration:', effectiveTargetDuration, 's');
-        
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(loopedVideo)
-            .input(mergedAudio)
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:v', 'copy',
-              '-c:a', 'copy',
-              '-map', '0:v:0',
-              '-map', '1:a:0'
-            , '-movflags', '+faststart'])
-            .output(outputPath);
-        }, {
-          onProgress: (p) => {
-            const progress = calcProgress(p.timemark, effectiveTargetDuration, 75, 99);
-            console.log(`[RENDER] Progress: ${progress}% - ${p.timemark}`);
-            onProgress?.(progress);
-          }
-        });
-        
-      } else {
-        // Video long enough, just trim and combine
-        console.log('[RENDER] Step 2/2: Trim video + combine...');
-        console.log('[RENDER] Mute Video Audio:', muteVideoAudio);
-        console.log('[RENDER] Using audio file - GUARANTEED AUDIO OUTPUT');
-        console.log('[RENDER] Target duration:', effectiveTargetDuration, 's');
-        
-        await runFfmpeg((cmd) => {
-          return cmd
-            .input(videoPath)
-            .input(mergedAudio)
-            .outputOptions([
-              '-t', String(effectiveTargetDuration),
-              '-c:v', 'copy',
-              '-c:a', 'copy',
-              '-map', '0:v:0',
-              '-map', '1:a:0',
-              '-movflags', '+faststart'
-            ])
-            .output(outputPath);
-        }, {
-          onProgress: (p) => {
-            const progress = calcProgress(p.timemark, effectiveTargetDuration, 50, 99);
-            console.log(`[RENDER] Progress: ${progress}% - ${p.timemark}`);
-            onProgress?.(progress);
-          }
-        });
-      }
-      
-      const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
-      console.log('[RENDER] ========================================');
-      console.log('[RENDER] ⚡ COMPLETED IN', elapsedSeconds, 'SECONDS (FAST MODE)');
-      console.log('[RENDER] ========================================');
-      return await finalizeWithVisualizer(outputPath);
-    }
-    
-    // ========================================
-    // STANDARD MODE: Multiple videos/audios
-    // Try stream copy first (fast), fallback to re-encode only if needed
-    // ========================================
-    console.log('[RENDER] 📦 STANDARD MODE: Multiple files');
-    
-    // Get video durations
-    console.log('[RENDER] Analyzing video durations...');
-    const videoDurations = await Promise.all(videoPaths.map(async (videoPath) => {
-      const meta = await ffprobeAsync(videoPath);
-      return Number(meta?.format?.duration || 0);
-    }));
-    const totalVideoDuration = videoDurations.reduce((sum, val) => sum + val, 0);
-    console.log('[RENDER] Total video duration:', totalVideoDuration, 's');
-    
-    // Calculate loops needed
-    const videoLoops = Math.ceil(effectiveTargetDuration / totalVideoDuration) + 1;
-    console.log('[RENDER] Video loops needed:', videoLoops);
-    
-    // Create concat file for videos
-    const videoConcatFile = path.join(workDir, 'videos.txt');
-    const videoLines = [];
-    for (let i = 0; i < videoLoops; i++) {
-      videoPaths.forEach(vPath => {
-        videoLines.push(`file '${formatConcatPath(vPath)}'`);
-      });
-    }
-    const videoConcatContent = videoLines.join('\n');
-    fs.writeFileSync(videoConcatFile, videoConcatContent, 'utf8');
-    console.log('[RENDER] Video concat file created:', videoConcatFile);
-    
-    // Merge videos - try stream copy first if original resolution requested, fallback to re-encode
-    const mergedVideo = path.join(workDir, 'video-merged.mp4');
-    const videoMergeStart = Date.now();
-    console.log('[RENDER] Step 1/3: Merging videos...');
-    
-    let videoCopySuccess = false;
-    try {
-      // Check if source video has audio stream
-      const firstVideoMeta = await ffprobeAsync(videoPaths[0]).catch(() => null);
-      const hasAudioInVideo = firstVideoMeta?.streams?.some(s => s.codec_type === 'audio');
+    console.log('[RENDER] ⚡ ULTRA-FAST SINGLE-PASS COPY MODE');
 
-      await runFfmpeg((cmd) => {
-        const opts = ['-t', String(effectiveTargetDuration), '-c:v', 'copy', '-movflags', '+faststart'];
-        if (muteVideoAudio || !hasAudioInVideo) {
-          opts.push('-an');
-        } else {
-          opts.push('-c:a', 'copy');
-        }
-        return cmd
-          .input(videoConcatFile)
-          .inputOptions(['-f', 'concat', '-safe', '0'])
-          .outputOptions(opts)
-          .output(mergedVideo);
-      }, {
-        onProgress: (p) => {
-          const progress = calcProgress(p.timemark, effectiveTargetDuration, 5, 40);
-          console.log(`[RENDER] Video progress: ${progress}% (${p.timemark}/${effectiveTargetDuration}s)`);
-          onProgress?.(progress);
-        }
-      });
-      // Verify output is valid (stream copy can silently produce bad files on mixed codecs)
-      if (fs.existsSync(mergedVideo) && fs.statSync(mergedVideo).size > 10000) {
-        videoCopySuccess = true;
-        console.log('[RENDER] Video stream copy ✓');
-      }
-    } catch (copyErr) {
-      console.warn('[RENDER] Stream copy failed, falling back to re-encode:', copyErr.message);
+    for (const vp of videoPaths) {
+      if (!fs.existsSync(vp)) throw new Error(`Video not found: ${vp}`);
     }
-    
-    if (!videoCopySuccess) {
-      // Re-encode fallback with standard reliable settings
-      console.log('[RENDER] Step 1/3: Merging videos (re-encode fallback)...');
-      if (fs.existsSync(mergedVideo)) fs.unlinkSync(mergedVideo);
-      
-      await runFfmpeg((cmd) => {
-        const outputOptions = [
-          '-t', String(effectiveTargetDuration),
-          '-c:v', 'libx264',
-          '-preset', 'veryfast',
-          '-crf', '23',
-          '-pix_fmt', 'yuv420p',
-          '-movflags', '+faststart'
-        ];
-        if (muteVideoAudio) {
-          outputOptions.push('-an');
-        } else {
-          outputOptions.push('-c:a', 'aac', '-b:a', '192k');
-        }
-        return cmd
-          .input(videoConcatFile)
-          .inputOptions(['-f', 'concat', '-safe', '0'])
-          .outputOptions(outputOptions)
-          .output(mergedVideo);
-      }, {
-        onProgress: (p) => {
-          const progress = calcProgress(p.timemark, effectiveTargetDuration, 5, 40);
-          console.log(`[RENDER] Video re-encode: ${progress}% (${p.timemark}/${effectiveTargetDuration}s)`);
-          onProgress?.(progress);
-        }
-      });
-    }
-    
-    const videoMergeTime = Math.round((Date.now() - videoMergeStart) / 1000);
-    console.log(`[RENDER] Video merged ✓ (${videoMergeTime}s)`);
-    
-    // Handle audio if present
-    const hasAudio = audioPaths?.length > 0;
+    const hasAudio = Array.isArray(audioPaths) && audioPaths.length > 0;
     if (hasAudio) {
-      console.log('[RENDER] Processing audio...');
-      
-      // Get audio durations
-      const audioDurations = await Promise.all(audioPaths.map(async (audioPath) => {
-        if (!fs.existsSync(audioPath)) {
-          throw new Error(`Audio file not found: ${audioPath}`);
-        }
-        const meta = await ffprobeAsync(audioPath);
-        return Number(meta?.format?.duration || 0);
-      }));
-      const totalAudioDuration = audioDurations.reduce((sum, val) => sum + val, 0);
-      console.log('[RENDER] Total audio duration:', totalAudioDuration, 's');
-      
-      // Calculate audio loops
-      const audioLoops = Math.ceil(effectiveTargetDuration / totalAudioDuration) + 1;
-      console.log('[RENDER] Audio loops needed:', audioLoops);
-      
-      // Create concat file for audios
-      const audioConcatFile = path.join(workDir, 'audios.txt');
-      const audioLines = [];
-      for (let i = 0; i < audioLoops; i++) {
-        audioPaths.forEach(aPath => {
-          audioLines.push(`file '${formatConcatPath(aPath)}'`);
-        });
+      for (const ap of audioPaths) {
+        if (!fs.existsSync(ap)) throw new Error(`Audio not found: ${ap}`);
       }
-      const audioConcatContent = audioLines.join('\n');
-      fs.writeFileSync(audioConcatFile, audioConcatContent, 'utf8');
-      console.log('[RENDER] Audio concat file created:', audioConcatFile);
-      
-      // Merge audios with AAC encoding
-      const mergedAudio = path.join(workDir, 'audio-merged.m4a');
-      const audioMergeStart = Date.now();
-      console.log('[RENDER] Step 2/3: Merging audios...');
-      
+    }
+
+    onProgress?.(12);
+
+    // Probe all video & audio durations in parallel
+    const [videoMetas, audioMetas] = await Promise.all([
+      Promise.all(videoPaths.map(vp => ffprobeAsync(vp).catch(() => null))),
+      hasAudio ? Promise.all(audioPaths.map(ap => ffprobeAsync(ap).catch(() => null))) : Promise.resolve([])
+    ]);
+
+    const totalVideoDuration = videoMetas.reduce((sum, m) => sum + Number(m?.format?.duration || 0), 0);
+    const hasAudioInSourceVideo = Boolean(videoMetas[0]?.streams?.some(s => s.codec_type === 'audio'));
+    const totalAudioDuration = audioMetas.reduce((sum, m) => sum + Number(m?.format?.duration || 0), 0);
+
+    console.log('[RENDER] Video total duration:', totalVideoDuration, 's | Audio total duration:', totalAudioDuration, 's | Target:', effectiveTargetDuration, 's');
+
+    // Prepare video input (direct if 1 video >= target, otherwise concat list for stream copy)
+    let videoInputPath = videoPaths[0];
+    let videoIsConcat = false;
+    if (videoPaths.length > 1 || totalVideoDuration <= 0 || totalVideoDuration < effectiveTargetDuration) {
+      const safeVidDur = Math.max(1, totalVideoDuration);
+      const videoLoops = Math.min(5000, Math.ceil(effectiveTargetDuration / safeVidDur) + 1);
+      const videoConcatFile = path.join(workDir, 'videos.txt');
+      const videoLines = [];
+      for (let i = 0; i < videoLoops; i++) {
+        videoPaths.forEach(vPath => videoLines.push(`file '${formatConcatPath(vPath)}'`));
+      }
+      fs.writeFileSync(videoConcatFile, videoLines.join('\n'), 'utf8');
+      videoInputPath = videoConcatFile;
+      videoIsConcat = true;
+    }
+
+    // Prepare audio input if selected
+    let audioInputPath = null;
+    let audioIsConcat = false;
+    if (hasAudio) {
+      if (audioPaths.length === 1 && totalAudioDuration >= effectiveTargetDuration && totalAudioDuration > 0) {
+        audioInputPath = audioPaths[0];
+      } else {
+        const safeAudDur = Math.max(1, totalAudioDuration);
+        const audioLoops = Math.min(5000, Math.ceil(effectiveTargetDuration / safeAudDur) + 1);
+        const audioConcatFile = path.join(workDir, 'audios.txt');
+        const audioLines = [];
+        for (let i = 0; i < audioLoops; i++) {
+          audioPaths.forEach(aPath => audioLines.push(`file '${formatConcatPath(aPath)}'`));
+        }
+        fs.writeFileSync(audioConcatFile, audioLines.join('\n'), 'utf8');
+        audioInputPath = audioConcatFile;
+        audioIsConcat = true;
+      }
+    }
+
+    const runSinglePass = async ({ videoCodec, audioCodec, minPct = 15, maxPct = 99 }) => {
+      if (fs.existsSync(actualOutputPath)) {
+        try { fs.unlinkSync(actualOutputPath); } catch (_) {}
+      }
       await runFfmpeg((cmd) => {
-        return cmd
-          .input(audioConcatFile)
-          .inputOptions(['-f', 'concat', '-safe', '0'])
-          .outputOptions([
-            '-t', String(effectiveTargetDuration),
-            '-c:a', 'aac',
-            '-b:a', '192k',
-            '-ar', '44100',
-            '-ac', '2'
-          ])
-          .output(mergedAudio);
+        cmd.input(videoInputPath);
+        if (videoIsConcat) cmd.inputOptions(['-f', 'concat', '-safe', '0']);
+
+        if (hasAudio && audioInputPath) {
+          cmd.input(audioInputPath);
+          if (audioIsConcat) cmd.inputOptions(['-f', 'concat', '-safe', '0']);
+        }
+
+        const opts = ['-t', String(effectiveTargetDuration)];
+        if (hasAudio && audioInputPath) {
+          opts.push('-map', '0:v:0', '-map', '1:a:0');
+        }
+
+        if (videoCodec === 'copy') {
+          opts.push('-c:v', 'copy');
+        } else {
+          opts.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p');
+        }
+
+        if (!hasAudio && (muteVideoAudio || !hasAudioInSourceVideo)) {
+          opts.push('-an');
+        } else if (audioCodec === 'copy') {
+          opts.push('-c:a', 'copy');
+        } else {
+          opts.push('-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-ac', '2');
+        }
+
+        opts.push('-movflags', '+faststart');
+        return cmd.outputOptions(opts).output(actualOutputPath);
       }, {
         onProgress: (p) => {
-          const progress = calcProgress(p.timemark, effectiveTargetDuration, 40, 70);
-          console.log(`[RENDER] Audio progress: ${progress}% (${p.timemark}/${effectiveTargetDuration}s)`);
+          const progress = calcProgress(p.timemark, effectiveTargetDuration, minPct, maxPct);
           onProgress?.(progress);
         }
       });
-      
-      const audioMergeTime = Math.round((Date.now() - audioMergeStart) / 1000);
-      console.log(`[RENDER] Audio merged ✓ (${audioMergeTime}s)`);
-      
-      // Combine video + audio - ULTRA FAST
-      const combineStart = Date.now();
-      console.log('[RENDER] Step 3/3: Combining video + audio...');
-      console.log('[RENDER] Video input:', mergedVideo);
-      console.log('[RENDER] Audio input:', mergedAudio);
-      console.log('[RENDER] Final output:', outputPath);
-      console.log('[RENDER] Target duration:', effectiveTargetDuration, 's');
-      console.log('[RENDER] GUARANTEED AUDIO OUTPUT');
-      
-      await runFfmpeg((cmd) => {
-        return cmd
-          .input(mergedVideo)
-          .input(mergedAudio)
-          .outputOptions([
-            '-t', String(effectiveTargetDuration),
-            '-c:v', 'copy',
-            '-c:a', 'copy',
-            '-map', '0:v:0',
-            '-map', '1:a:0'
-          , '-movflags', '+faststart'])
-          .output(outputPath);
-      }, { 
-        onProgress: (p) => {
-          const progress = calcProgress(p.timemark, effectiveTargetDuration, 70, 99);
-          console.log(`[RENDER] Combine progress: ${progress}% (${p.timemark})`);
-          onProgress?.(progress);
-        }
-      });
-      
-      const combineTime = Math.round((Date.now() - combineStart) / 1000);
-      console.log(`[RENDER] Combined ✓ (${combineTime}s)`);
-    } else {
-      // No audio selected, just copy video (with its original audio if not muted)
-      console.log('[RENDER] No audio files selected');
-      console.log('[RENDER] Copying merged video to output');
-      console.log('[RENDER] Video has audio:', !muteVideoAudio);
-      fs.copyFileSync(mergedVideo, outputPath);
-      console.log('[RENDER] Video only (audio preserved:', !muteVideoAudio, ')');
+
+      if (!fs.existsSync(actualOutputPath) || fs.statSync(actualOutputPath).size < 10000) {
+        throw new Error('FFmpeg produced empty or invalid output file');
+      }
+    };
+
+    onProgress?.(15);
+
+    // Attempt 1: Pure 1-Pass Stream Copy (-c:v copy -c:a copy) — fastest possible!
+    let renderedOk = false;
+    try {
+      console.log('[RENDER] Attempt 1: 1-Pass Stream Copy (-c:v copy -c:a copy)...');
+      await runSinglePass({ videoCodec: 'copy', audioCodec: 'copy' });
+      renderedOk = true;
+      console.log('[RENDER] ⚡ 1-Pass Stream Copy succeeded!');
+    } catch (copyErr) {
+      console.warn('[RENDER] Attempt 1 (pure copy) failed:', copyErr.message);
     }
-    
-    console.log('[RENDER] COMPLETED');
+
+    // Attempt 2: 1-Pass Video Copy + AAC Audio (-c:v copy -c:a aac) — still zero video re-encode!
+    if (!renderedOk && (hasAudio || (!muteVideoAudio && hasAudioInSourceVideo))) {
+      try {
+        console.log('[RENDER] Attempt 2: 1-Pass Video Copy + AAC Audio (-c:v copy -c:a aac)...');
+        onProgress?.(18);
+        await runSinglePass({ videoCodec: 'copy', audioCodec: 'aac', minPct: 18, maxPct: 99 });
+        renderedOk = true;
+        console.log('[RENDER] ⚡ 1-Pass Video Copy + AAC succeeded!');
+      } catch (aacErr) {
+        console.warn('[RENDER] Attempt 2 (video copy + aac) failed:', aacErr.message);
+      }
+    }
+
+    // Attempt 3: Full Re-encode Fallback (only if mixed video codecs/resolutions prevent -c:v copy)
+    if (!renderedOk) {
+      console.log('[RENDER] Attempt 3: Re-encode fallback (libx264 + aac)...');
+      onProgress?.(20);
+      await runSinglePass({ videoCodec: 'libx264', audioCodec: 'aac', minPct: 20, maxPct: 99 });
+      console.log('[RENDER] Re-encode fallback completed!');
+    }
+
     const elapsedSeconds = Math.round((Date.now() - startTime) / 1000);
     console.log('[RENDER] ========================================');
-    console.log('[RENDER] Total Time:', elapsedSeconds, 'seconds');
-    console.log('[RENDER] Output:', outputPath);
+    console.log('[RENDER] ⚡ COMPLETED IN', elapsedSeconds, 'SECONDS');
+    console.log('[RENDER] Output:', actualOutputPath);
     console.log('[RENDER] ========================================');
-    
-    return await finalizeWithVisualizer(outputPath);
+
+    return await finalizeWithVisualizer(actualOutputPath);
     
   } catch (error) {
     console.error('[RENDER] ERROR:', error.message);
