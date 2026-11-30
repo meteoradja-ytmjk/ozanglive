@@ -16007,30 +16007,39 @@ async function fetchThumbnailFoldersForManager() {
         folderList.classList.remove('hidden');
 
         data.folders.forEach(folder => {
-          const div = document.createElement('button');
-          div.type = 'button';
+          const div = document.createElement('div');
+          div.setAttribute('role', 'button');
+          div.tabIndex = 0;
           div.dataset.folder = folder.name;
-          div.className = `w-full folder-item-manager flex items-center justify-between gap-2 px-3 py-2.5 md:py-2 text-sm rounded-lg transition-colors hover:bg-dark-600 ${currentThumbnailFolderManager === folder.name
-            ? 'bg-primary/20 text-primary border border-primary/30'
-            : 'text-white border border-transparent'
+          div.title = folder.name;
+          const isActive = currentThumbnailFolderManager === folder.name;
+          div.className = `w-full folder-item-manager flex items-center justify-between gap-2.5 px-3 py-2.5 text-sm rounded-xl transition-all cursor-pointer select-none ${isActive
+            ? 'bg-primary/20 text-primary border border-primary/40 shadow-sm'
+            : 'bg-dark-800/70 hover:bg-dark-600/80 text-white border border-gray-700/70'
             }`;
           div.onclick = () => openThumbnailFolderInManager(folder.name);
+          div.onkeydown = (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openThumbnailFolderInManager(folder.name);
+            }
+          };
 
           // Create action buttons container
           const actionsDiv = document.createElement('div');
-          actionsDiv.className = 'flex items-center gap-1.5 md:gap-1 shrink-0';
+          actionsDiv.className = 'flex items-center gap-1 shrink-0';
 
           // Count badge
           const countBadge = document.createElement('span');
-          countBadge.className = 'text-xs bg-dark-600 px-2 py-0.5 rounded-full';
+          countBadge.className = 'text-[11px] font-semibold bg-dark-700/90 border border-gray-600/60 text-gray-200 px-2 py-0.5 rounded-full min-w-[24px] text-center';
           countBadge.textContent = folder.count || 0;
 
           // Rename button
           const renameBtn = document.createElement('button');
           renameBtn.type = 'button';
-          renameBtn.className = 'text-blue-400 hover:text-blue-300 px-3 py-2 hover:bg-blue-500/10 rounded transition-colors text-lg font-bold touch-manipulation';
-          renameBtn.title = 'Rename';
-          renameBtn.innerHTML = '✏️';
+          renameBtn.className = 'w-7 h-7 flex items-center justify-center text-blue-400 hover:text-blue-300 hover:bg-blue-500/15 rounded-lg transition-colors touch-manipulation';
+          renameBtn.title = 'Rename folder';
+          renameBtn.innerHTML = '<i class="ti ti-edit text-sm"></i>';
           renameBtn.onclick = (e) => {
             e.stopPropagation();
             e.preventDefault();
@@ -16040,9 +16049,9 @@ async function fetchThumbnailFoldersForManager() {
           // Delete button
           const deleteBtn = document.createElement('button');
           deleteBtn.type = 'button';
-          deleteBtn.className = 'text-red-500 hover:text-red-400 px-3 py-2 hover:bg-red-500/10 rounded transition-colors text-lg font-bold touch-manipulation';
-          deleteBtn.title = 'Delete';
-          deleteBtn.innerHTML = '🗑️';
+          deleteBtn.className = 'w-7 h-7 flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/15 rounded-lg transition-colors touch-manipulation';
+          deleteBtn.title = 'Delete folder';
+          deleteBtn.innerHTML = '<i class="ti ti-trash text-sm"></i>';
           deleteBtn.onclick = (e) => {
             e.stopPropagation();
             e.preventDefault();
@@ -16054,9 +16063,9 @@ async function fetchThumbnailFoldersForManager() {
           actionsDiv.appendChild(deleteBtn);
 
           div.innerHTML = `
-            <div class="flex items-center gap-2 flex-1 min-w-0">
-              <i class="ti ti-folder text-gray-400 shrink-0 text-base"></i>
-              <span class="truncate font-medium">${escapeHtml(folder.name)}</span>
+            <div class="flex items-center gap-2.5 flex-1 min-w-0">
+              <i class="ti ti-folder${isActive ? '-open text-primary' : ' text-gray-400'} shrink-0 text-base"></i>
+              <span class="font-medium text-xs sm:text-sm leading-snug break-words line-clamp-2">${escapeHtml(folder.name)}</span>
             </div>
           `;
           div.appendChild(actionsDiv);
@@ -16120,12 +16129,21 @@ function openThumbnailFolderInManager(folderName) {
     const itemFolder = item.dataset.folder !== undefined
       ? item.dataset.folder
       : (item.querySelector('span.truncate')?.textContent || '');
+    const folderIcon = item.querySelector('i.ti');
     if (normalizedFolder && itemFolder === normalizedFolder) {
-      item.classList.add('bg-primary/20', 'text-primary', 'border-primary/30');
-      item.classList.remove('text-white', 'border-transparent');
+      item.classList.add('bg-primary/20', 'text-primary', 'border-primary/40', 'shadow-sm');
+      item.classList.remove('bg-dark-800/70', 'hover:bg-dark-600/80', 'text-white', 'border-gray-700/70');
+      if (folderIcon) {
+        folderIcon.classList.remove('ti-folder', 'text-gray-400');
+        folderIcon.classList.add('ti-folder-open', 'text-primary');
+      }
     } else {
-      item.classList.remove('bg-primary/20', 'text-primary', 'border-primary/30');
-      item.classList.add('text-white', 'border-transparent');
+      item.classList.remove('bg-primary/20', 'text-primary', 'border-primary/40', 'shadow-sm');
+      item.classList.add('bg-dark-800/70', 'hover:bg-dark-600/80', 'text-white', 'border-gray-700/70');
+      if (folderIcon) {
+        folderIcon.classList.remove('ti-folder-open', 'text-primary');
+        folderIcon.classList.add('ti-folder', 'text-gray-400');
+      }
     }
   });
 
