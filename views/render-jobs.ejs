@@ -1733,11 +1733,24 @@ button[onclick*="deleteJob"] {
       <div class="p-6 max-h-[calc(100vh-200px)] overflow-y-auto">
         <!-- Video Title (Rename) -->
         <div class="mb-4">
-          <label class="text-sm font-medium text-white block mb-2">
-            <i class="ti ti-text-size mr-1"></i>Video Title
-          </label>
-          <input type="text" id="uploadTitle" class="w-full bg-dark-900 text-white px-4 py-2.5 border border-gray-700 rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-medium" placeholder="Enter video title">
-          <p class="text-xs text-gray-400 mt-1">Rename your video before uploading</p>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-sm font-medium text-white">
+              <i class="ti ti-text-size mr-1"></i>Video Title
+            </label>
+            <span id="uploadTitleCharCount" class="text-xs font-medium text-gray-400">0/100</span>
+          </div>
+          <input type="text" id="uploadTitle" oninput="updateUploadTitleCounter()" class="w-full bg-dark-900 text-white px-4 py-2.5 border border-gray-700 rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-medium" placeholder="Enter video title">
+          <div id="uploadTitleWarning" class="hidden mt-2 p-2.5 bg-amber-500/15 border border-amber-500/40 rounded-xl flex items-center justify-between gap-2">
+            <div class="flex items-start gap-2 text-xs text-amber-300">
+              <i class="ti ti-alert-triangle text-amber-400 text-sm shrink-0 mt-0.5"></i>
+              <span id="uploadTitleWarningText">Judul melebihi batas maksimal 100 karakter YouTube.</span>
+            </div>
+            <button type="button" onclick="trimUploadTitleTo100()"
+              class="px-2.5 py-1 bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-500/40 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0">
+              Rapikan (100)
+            </button>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">Maksimal 100 karakter (aturan resmi YouTube)</p>
         </div>
         
         <!-- Target Channel -->
@@ -4138,8 +4151,9 @@ async function openUploadModal(jobId) {
     
     currentUploadJob = job;
     
-    // Set default title
-    document.getElementById('uploadTitle').value = job.title || `Render ${jobId}`;
+    // Set default title and trigger >100 character warning if applicable
+    document.getElementById('uploadTitle').value = String(job.title || `Render ${jobId}`).trim();
+    if (typeof updateUploadTitleCounter === 'function') updateUploadTitleCounter();
     
     // Load accounts
     await loadAccountsForUpload();
@@ -4352,6 +4366,51 @@ async function loadChannelDefaults() {
   }
 }
 
+function updateUploadTitleCounter() {
+  const input = document.getElementById('uploadTitle');
+  const counter = document.getElementById('uploadTitleCharCount');
+  const warningBox = document.getElementById('uploadTitleWarning');
+  const warningText = document.getElementById('uploadTitleWarningText');
+  if (!input || !counter) return;
+  const len = input.value.length;
+  counter.textContent = `${len}/100`;
+  if (len > 100) {
+    counter.className = 'text-xs font-bold text-red-400';
+    input.classList.add('border-amber-500/70');
+    if (warningBox) warningBox.classList.remove('hidden');
+    if (warningText) {
+      warningText.textContent = `Judul ${len} karakter (lebih ${len - 100} karakter dari batas maksimal 100 karakter YouTube).`;
+    }
+  } else if (len >= 95) {
+    counter.className = 'text-xs font-semibold text-amber-400';
+    input.classList.remove('border-amber-500/70');
+    if (warningBox) warningBox.classList.add('hidden');
+  } else {
+    counter.className = 'text-xs font-medium text-gray-400';
+    input.classList.remove('border-amber-500/70');
+    if (warningBox) warningBox.classList.add('hidden');
+  }
+}
+
+function trimUploadTitleTo100() {
+  const input = document.getElementById('uploadTitle');
+  if (!input) return;
+  const raw = input.value.trim();
+  if (raw.length > 100) {
+    const cut = raw.slice(0, 100);
+    const lastSpace = cut.lastIndexOf(' ');
+    input.value = (lastSpace > 75 ? cut.slice(0, lastSpace) : cut).trim();
+  }
+  updateUploadTitleCounter();
+}
+
+function formatUploadBytes(bytes) {
+  if (!bytes || bytes <= 0) return '0 MB';
+  const mb = bytes / (1024 * 1024);
+  if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
+  return `${mb.toFixed(1)} MB`;
+}
+
 async function processUpload() {
   // CRITICAL FIX: Prevent double-click/double-upload
   if (isUploading) {
@@ -4426,30 +4485,6 @@ async function processUpload() {
   updateUploadWidget(0, 'Preparing upload...', title, channelName);
   
   try {
-    // Simulate smooth progress (since actual upload progress is hard to track)
-    let simulatedProgress = 0;
-    const progressInterval = setInterval(() => {
-      if (simulatedProgress < 90) {
-        simulatedProgress += Math.random() * 5;
-        simulatedProgress = Math.min(90, simulatedProgress);
-        progressBar.style.width = simulatedProgress + '%';
-        progressText.textContent = Math.round(simulatedProgress) + '%';
-        
-        let currentStatus = '';
-        if (simulatedProgress < 30) {
-          currentStatus = 'Uploading video file...';
-        } else if (simulatedProgress < 60) {
-          currentStatus = 'Processing video...';
-        } else {
-          currentStatus = 'Finalizing upload...';
-        }
-        statusText.textContent = currentStatus;
-        
-        // Update widget
-        updateUploadWidget(simulatedProgress, currentStatus, title, channelName);
-      }
-    }, 500);
-    
     // Build FormData to support metadata + optional thumbnail file
     const formData = new FormData();
     formData.append('targetAccountId', channelId);
@@ -4470,19 +4505,61 @@ async function processUpload() {
       formData.append('thumbnail', thumbInput.files[0]);
     }
 
-    // Actual upload request with custom metadata and optional thumbnail
+    // Start upload on server (returns immediately; actual YouTube upload runs in background)
     const response = await fetch(`/api/render/jobs/${currentUploadJobId}/upload`, {
       method: 'POST',
       body: formData
     });
-    
-    clearInterval(progressInterval);
-    
+
     const data = await response.json();
-    
     if (!response.ok || !data.success) {
       throw new Error(data.message || 'Upload failed');
     }
+
+    // Poll real byte-level upload progress from server
+    const targetJobId = currentUploadJobId;
+    await new Promise((resolve, reject) => {
+      const pollTimer = setInterval(async () => {
+        try {
+          const progRes = await fetch(`/api/render/jobs/${targetJobId}/upload-progress`);
+          const progData = await progRes.json();
+          const p = progData?.progress;
+          if (!p) return;
+
+          const pct = Math.min(100, Math.max(0, Number(p.percent) || 0));
+          progressBar.style.width = pct + '%';
+          progressText.textContent = pct + '%';
+
+          let statusMsg = 'Mengupload ke YouTube...';
+          if (p.status === 'completed') {
+            statusMsg = publishAtIso ? 'Scheduled upload completed successfully!' : 'Upload completed successfully!';
+          } else if (p.status === 'finalizing') {
+            statusMsg = 'Memproses thumbnail & finalisasi di YouTube...';
+          } else if (p.totalBytes > 0) {
+            const uploadedStr = formatUploadBytes(p.bytesUploaded || 0);
+            const totalStr = formatUploadBytes(p.totalBytes);
+            const speedStr = p.speedMBps > 0 ? ` • ${p.speedMBps} MB/s` : '';
+            const etaStr = (p.etaSeconds !== null && p.etaSeconds > 0)
+              ? (p.etaSeconds > 60 ? ` • ~${Math.floor(p.etaSeconds / 60)}m ${p.etaSeconds % 60}s` : ` • ~${p.etaSeconds}s`)
+              : '';
+            statusMsg = `Uploading: ${uploadedStr} / ${totalStr}${speedStr}${etaStr}`;
+          }
+
+          statusText.textContent = statusMsg;
+          updateUploadWidget(pct, statusMsg, title, channelName);
+
+          if (p.status === 'completed') {
+            clearInterval(pollTimer);
+            resolve();
+          } else if (p.status === 'failed') {
+            clearInterval(pollTimer);
+            reject(new Error(p.error || 'Upload failed'));
+          }
+        } catch (pollErr) {
+          console.warn('[Upload Poll] Warning:', pollErr.message);
+        }
+      }, 800);
+    });
     
     // Complete progress
     progressBar.style.width = '100%';

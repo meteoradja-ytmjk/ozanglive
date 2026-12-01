@@ -4884,14 +4884,39 @@ app.post('/api/render/jobs/:id/save-to-gallery', isAuthenticated, async (req, re
   }
 });
 
+global.renderUploadProgress = global.renderUploadProgress || new Map();
+
+app.get('/api/render/jobs/:id/upload-progress', isAuthenticated, async (req, res) => {
+  try {
+    const job = await RenderJob.findById(req.params.id);
+    if (!job || String(job.user_id) !== String(req.session.userId)) {
+      return res.status(404).json({ success: false, message: 'Job tidak ditemukan' });
+    }
+    const progress = global.renderUploadProgress.get(String(job.id)) || null;
+    return res.json({ success: true, progress });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 app.post('/api/render/jobs/:id/upload', isAuthenticated, thumbnailUpload.single('thumbnail'), async (req, res) => {
   try {
     const job = await RenderJob.findById(req.params.id);
-    if (!job || job.user_id !== req.session.userId) {
+    if (!job || String(job.user_id) !== String(req.session.userId)) {
       return res.status(404).json({ success: false, message: 'Job tidak ditemukan' });
     }
     if (!job.output_path) {
       return res.status(400).json({ success: false, message: 'Output render belum tersedia' });
+    }
+
+    const existingUpload = global.renderUploadProgress.get(String(job.id));
+    if (existingUpload && existingUpload.status === 'uploading') {
+      return res.json({
+        success: true,
+        startedInBackground: true,
+        jobId: job.id,
+        totalBytes: existingUpload.totalBytes || 0
+      });
     }
 
     const { targetAccountId, title, description, tags, categoryId, privacyStatus, alteredContent, publishAt, madeForKids } = req.body;
@@ -4901,9 +4926,15 @@ app.post('/api/render/jobs/:id/upload', isAuthenticated, thumbnailUpload.single(
     }
 
     const account = await YouTubeCredentials.findById(accountId);
-    if (!account || account.userId !== req.session.userId) {
+    if (!account || String(account.userId) !== String(req.session.userId)) {
       return res.status(403).json({ success: false, message: 'Akun YouTube tidak valid' });
     }
+
+    const videoFilePath = path.join(__dirname, 'public', job.output_path);
+    if (!fs.existsSync(videoFilePath)) {
+      return res.status(404).json({ success: false, message: 'File video hasil render tidak ditemukan di server' });
+    }
+    const totalBytes = fs.statSync(videoFilePath).size;
 
     const accessToken = await youtubeService.getAccessToken(account.clientId, account.clientSecret, account.refreshToken, 0, account.id, 0, account.id);
     
@@ -4927,7 +4958,7 @@ app.post('/api/render/jobs/:id/upload', isAuthenticated, thumbnailUpload.single(
     const uploadOptions = {
       title: title || job.title || `Render ${job.id}`,
       description: description || 'Uploaded from Render Jobs',
-      filePath: path.join(__dirname, 'public', job.output_path),
+      filePath: videoFilePath,
       privacyStatus: privacyStatus || 'unlisted',
       tags: parsedTags,
       categoryId: categoryId || '22',
@@ -4937,23 +4968,83 @@ app.post('/api/render/jobs/:id/upload', isAuthenticated, thumbnailUpload.single(
       thumbnailBuffer: req.file ? req.file.buffer : null,
       thumbnailMimeType: req.file ? req.file.mimetype : 'image/jpeg'
     };
-    
-    console.log('[Upload] Upload options:', {
-      title: uploadOptions.title,
-      description: uploadOptions.description?.substring(0, 100) + '...',
-      tags: uploadOptions.tags,
-      categoryId: uploadOptions.categoryId,
-      privacyStatus: uploadOptions.privacyStatus,
-      publishAt: uploadOptions.publishAt,
-      alteredContent: uploadOptions.alteredContent,
-      madeForKids: uploadOptions.madeForKids,
-      hasThumbnail: !!uploadOptions.thumbnailBuffer
-    });
-    
-    const uploadResult = await youtubeService.uploadRegularVideo(accessToken, uploadOptions);
 
-    await RenderJob.update(job.id, { youtube_video_id: uploadResult?.id || null, target_account_id: accountId, auto_upload: 0 });
-    return res.json({ success: true, youtubeVideoId: uploadResult?.id || null });
+    const uploadKey = String(job.id);
+    const uploadStartedAt = Date.now();
+    global.renderUploadProgress.set(uploadKey, {
+      status: 'uploading',
+      percent: 1,
+      bytesUploaded: 0,
+      totalBytes,
+      speedMBps: 0,
+      etaSeconds: null,
+      startedAt: uploadStartedAt,
+      youtubeVideoId: null,
+      error: null
+    });
+
+    // Run upload in background so HTTP request never times out (Cloudflare/Nginx 524/504)
+    setImmediate(async () => {
+      try {
+        const uploadResult = await youtubeService.uploadRegularVideo(accessToken, {
+          ...uploadOptions,
+          onUploadProgress: ({ bytesUploaded, totalBytes: total }) => {
+            const denom = total || totalBytes || 1;
+            const rawPct = Math.min(95, Math.max(1, Math.round((bytesUploaded / denom) * 95)));
+            const elapsedSec = Math.max(0.5, (Date.now() - uploadStartedAt) / 1000);
+            const speedBytesPerSec = bytesUploaded / elapsedSec;
+            const speedMBps = Number((speedBytesPerSec / (1024 * 1024)).toFixed(2));
+            const remainingBytes = Math.max(0, denom - bytesUploaded);
+            const etaSeconds = speedBytesPerSec > 0 ? Math.round(remainingBytes / speedBytesPerSec) : null;
+
+            global.renderUploadProgress.set(uploadKey, {
+              status: bytesUploaded >= denom ? 'finalizing' : 'uploading',
+              percent: rawPct,
+              bytesUploaded,
+              totalBytes: denom,
+              speedMBps,
+              etaSeconds,
+              startedAt: uploadStartedAt,
+              youtubeVideoId: null,
+              error: null
+            });
+          }
+        });
+
+        await RenderJob.update(job.id, { youtube_video_id: uploadResult?.id || null, target_account_id: accountId, auto_upload: 0 });
+        global.renderUploadProgress.set(uploadKey, {
+          status: 'completed',
+          percent: 100,
+          bytesUploaded: totalBytes,
+          totalBytes,
+          speedMBps: 0,
+          etaSeconds: 0,
+          startedAt: uploadStartedAt,
+          youtubeVideoId: uploadResult?.id || null,
+          error: null
+        });
+      } catch (bgErr) {
+        console.error('Background upload render job error:', bgErr);
+        global.renderUploadProgress.set(uploadKey, {
+          status: 'failed',
+          percent: 0,
+          bytesUploaded: 0,
+          totalBytes,
+          speedMBps: 0,
+          etaSeconds: null,
+          startedAt: uploadStartedAt,
+          youtubeVideoId: null,
+          error: bgErr.message || 'Gagal upload ke YouTube'
+        });
+      }
+    });
+
+    return res.json({
+      success: true,
+      startedInBackground: true,
+      jobId: job.id,
+      totalBytes
+    });
   } catch (error) {
     console.error('Manual upload render job error:', error);
     return res.status(500).json({ success: false, message: error.message || 'Gagal upload ke YouTube' });

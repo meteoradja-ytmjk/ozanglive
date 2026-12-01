@@ -60,12 +60,26 @@ class YouTubeService {
     alteredContent = false,
     publishAt = null,
     thumbnailBuffer = null,
-    thumbnailMimeType = 'image/jpeg'
+    thumbnailMimeType = 'image/jpeg',
+    onUploadProgress = null
   }) {
     const oauth2Client = new google.auth.OAuth2();
     oauth2Client.setCredentials({ access_token: accessToken });
     const youtube = google.youtube({ version: 'v3', auth: oauth2Client });
     const fs = require('fs');
+
+    // Sanitize & enforce YouTube Data API v3 max 100-character title rule to prevent "invalid or empty video title"
+    let cleanTitle = String(title || '')
+      .replace(/[<>]/g, '')
+      .replace(/[\x00-\x1F\x7F]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (cleanTitle.length > 100) {
+      const cut = cleanTitle.slice(0, 100);
+      const lastSpace = cut.lastIndexOf(' ');
+      cleanTitle = (lastSpace > 75 ? cut.slice(0, lastSpace) : cut).trim();
+    }
+    if (!cleanTitle) cleanTitle = 'Rendered Video';
 
     const finalTags = Array.isArray(tags) ? [...tags] : (typeof tags === 'string' ? tags.split(',').map(t => t.trim()).filter(Boolean) : []);
     if (alteredContent && !finalTags.includes('AlteredOrSyntheticContent')) {
@@ -79,7 +93,7 @@ class YouTubeService {
 
     const requestBody = {
       snippet: {
-        title: title || 'Rendered Video',
+        title: cleanTitle,
         description: finalDescription,
         categoryId: categoryId || '22' // Default: People & Blogs
       },
@@ -111,11 +125,21 @@ class YouTubeService {
       requestBody.snippet.tags = finalTags;
     }
 
+    const totalBytes = fs.existsSync(filePath) ? fs.statSync(filePath).size : 0;
     const response = await youtube.videos.insert({
       part: 'snippet,status',
       requestBody,
       media: {
-        body: fs.createReadStream(filePath)
+        body: fs.createReadStream(filePath, { highWaterMark: 4 * 1024 * 1024 })
+      }
+    }, {
+      onUploadProgress: (evt) => {
+        if (typeof onUploadProgress === 'function' && evt && Number.isFinite(evt.bytesRead)) {
+          onUploadProgress({
+            bytesUploaded: evt.bytesRead,
+            totalBytes
+          });
+        }
       }
     });
 
@@ -127,13 +151,16 @@ class YouTubeService {
       try {
         console.log(`[YouTubeService.uploadRegularVideo] Setting custom thumbnail for ${videoId}, size: ${thumbnailBuffer.length} bytes`);
         const { Readable } = require('stream');
-        await youtube.thumbnails.set({
-          videoId: videoId,
-          media: {
-            mimeType: thumbnailMimeType || 'image/jpeg',
-            body: Readable.from(thumbnailBuffer)
-          }
-        });
+        await Promise.race([
+          youtube.thumbnails.set({
+            videoId: videoId,
+            media: {
+              mimeType: thumbnailMimeType || 'image/jpeg',
+              body: Readable.from(thumbnailBuffer)
+            }
+          }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Thumbnail upload timed out after 25s')), 25000))
+        ]);
         console.log(`[YouTubeService.uploadRegularVideo] Thumbnail set successfully for ${videoId} ✓`);
       } catch (thumbError) {
         console.warn(`[YouTubeService.uploadRegularVideo] Thumbnail upload warning (video was uploaded, but thumbnail failed):`, thumbError.message);
