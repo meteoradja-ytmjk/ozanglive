@@ -676,7 +676,7 @@ async function renderLoopVideo({
   }
 }
 
-// Fast loop video using stream copy (no re-encoding)
+// Fast loop video using pure 1-pass stream copy (no re-encoding, no +faststart double-pass rewrite)
 async function loopVideoFast({ inputPath, outputPath, loopCount, onProgress }) {
   if (!inputPath || !fs.existsSync(inputPath)) {
     throw new Error('Input video not found');
@@ -690,35 +690,38 @@ async function loopVideoFast({ inputPath, outputPath, loopCount, onProgress }) {
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   }
   
-  console.log(`[LOOP] Starting fast loop: ${loopCount}x`);
+  console.log(`[LOOP] Starting ultra-fast stream copy loop: ${loopCount}x`);
   
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ozang-loop-'));
   
   try {
     // Get video duration
-    const meta = await ffprobeAsync(inputPath);
+    const meta = await ffprobeAsync(inputPath).catch(() => null);
     const duration = Number(meta?.format?.duration || 0);
-    const totalDuration = duration * loopCount;
+    const totalDuration = duration > 0 ? (duration * loopCount) : 0;
+
+    onProgress?.(12);
     
     // Create concat file
     const concatFile = path.join(workDir, 'concat.txt');
     const concatContent = Array(loopCount).fill(`file '${formatConcatPath(inputPath)}'`).join('\n');
     fs.writeFileSync(concatFile, concatContent, 'utf8');
     
-    // Use concat demuxer with stream copy
+    // Use concat demuxer with pure stream copy (skip +faststart so FFmpeg writes in a single sequential disk pass!)
     await runFfmpeg((cmd) => {
       return cmd
         .input(concatFile)
         .inputOptions(['-f', 'concat', '-safe', '0'])
         .outputOptions([
-          '-c', 'copy',
-          '-movflags', '+faststart'
+          '-c', 'copy'
         ])
         .output(outputPath);
     }, {
       onProgress: (p) => {
-        const progress = Math.min(99, Math.round((parseTimeToSeconds(p.timemark) / totalDuration) * 100));
-        onProgress?.(progress);
+        if (totalDuration > 0) {
+          const progress = calcProgress(p.timemark, totalDuration, 12, 99);
+          onProgress?.(progress);
+        }
       }
     });
     

@@ -5004,13 +5004,19 @@ app.post('/api/render/jobs/:id/loop', isAuthenticated, async (req, res) => {
         const outputName = `render-${newJob.id}-loop${loopCount}x.mp4`;
         const outputPath = path.join(__dirname, 'public', 'uploads', 'videos', outputName);
         
+        let lastLoopPct = 10;
+        let lastLoopUpdateAt = 0;
         await loopVideoFast({
           inputPath,
           outputPath,
           loopCount,
           onProgress: async (progressPercent) => {
-            if (Number.isFinite(progressPercent) && progressPercent > 10) {
-              await RenderJob.update(newJob.id, { progress: progressPercent });
+            const now = Date.now();
+            const pct = Number.isFinite(progressPercent) ? Math.min(99, Math.round(progressPercent)) : 10;
+            if (pct > lastLoopPct && (now - lastLoopUpdateAt >= 600 || pct >= 98)) {
+              lastLoopPct = pct;
+              lastLoopUpdateAt = now;
+              await RenderJob.update(newJob.id, { progress: pct }).catch(() => {});
             }
           }
         });
