@@ -12551,9 +12551,10 @@ async function getNextTitlesForRecreate(startIndex, folderId, count = 1, templat
       })
     });
     const data = await res.json();
-    if (data.success && Array.isArray(data.titles)) {
-      window.recreateFinalNextIndex = data.nextIndex;
-      return data.titles;
+    const seq = data.sequence || data.titles;
+    if (data.success && Array.isArray(seq)) {
+      window.recreateFinalNextIndex = data.finalNextIndex !== undefined ? data.finalNextIndex : data.nextIndex;
+      return seq;
     }
   } catch (err) {
     console.warn('[recreate] /api/title-rotation/sequence failed, falling back to sequential GET:', err);
@@ -13078,8 +13079,11 @@ if (recreateFromTemplateForm) {
             });
           }
 
-          // Update rotation index to the next position after all used titles
+          // Update rotation index to the next position after all used titles (isolated per folder)
           const newRotationIndex = window.recreateFinalNextIndex || 0;
+          const rotationFolderId = (window.recreateTitleRotationSettings && window.recreateTitleRotationSettings.folderId)
+            || (template && template.title_folder_id)
+            || null;
 
           await fetch('/api/title-rotation/update-index', {
             method: 'POST',
@@ -13087,7 +13091,7 @@ if (recreateFromTemplateForm) {
               'Content-Type': 'application/json',
               'X-CSRF-Token': getCsrfToken()
             },
-            body: JSON.stringify({ newIndex: newRotationIndex })
+            body: JSON.stringify({ newIndex: newRotationIndex, folderId: rotationFolderId })
           });
 
           console.log('[recreate] Updated user title rotation index to:', newRotationIndex);
@@ -14529,9 +14533,13 @@ function closeTitleManagerModal() {
 /**
  * Load title rotation settings from server
  */
-async function loadTitleRotationSettings() {
+async function loadTitleRotationSettings(explicitFolderId) {
   try {
-    const response = await fetch('/api/title-rotation/settings', {
+    let url = '/api/title-rotation/settings';
+    if (explicitFolderId !== undefined) {
+      url += `?folderId=${encodeURIComponent(explicitFolderId || 'all')}`;
+    }
+    const response = await fetch(url, {
       headers: { 'X-CSRF-Token': getCsrfToken() }
     });
     const data = await response.json();
@@ -14540,6 +14548,15 @@ async function loadTitleRotationSettings() {
       titleAutoRotationEnabled = data.enabled || false;
       titleRotationFolderId = data.folderId || null;
       window.currentTitleRotationIndex = data.currentIndex || 0;
+
+      // Sync folder list cache if per-folder
+      if (titleRotationFolderId) {
+        const f = titleFolders.find(folder => folder.id === titleRotationFolderId);
+        if (f) {
+          f.rotation_enabled = titleAutoRotationEnabled ? 1 : 0;
+          f.current_index = window.currentTitleRotationIndex;
+        }
+      }
 
       // Update UI
       const toggle = document.getElementById('titleAutoRotationEnabled');
@@ -14599,6 +14616,13 @@ async function toggleTitleAutoRotation(enabled) {
   // Re-render title list to show/hide rotation indicator
   if (titleSuggestions.length > 0) {
     renderTitleManagerList();
+  }
+
+  // Update cached folder state and re-render folder list badge
+  if (titleRotationFolderId) {
+    const f = titleFolders.find(folder => folder.id === titleRotationFolderId);
+    if (f) f.rotation_enabled = enabled ? 1 : 0;
+    renderTitleFolderList();
   }
 
   // Save to server
@@ -14699,14 +14723,28 @@ async function onTitleRotationFolderChange(folderId) {
   // Also sync selectedTitleFolderId so the list shows the rotation folder
   selectedTitleFolderId = folderId || null;
 
+  // Save selected folderId without overwriting target folder's saved rotation_enabled
+  try {
+    await fetch('/api/title-rotation/settings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': getCsrfToken()
+      },
+      body: JSON.stringify({ folderId: titleRotationFolderId })
+    });
+  } catch (error) {
+    console.error('Error saving title rotation folder:', error);
+  }
+
+  // Load isolated rotation state (enabled + currentIndex) for the chosen folder
+  await loadTitleRotationSettings(titleRotationFolderId || 'all');
+
   // Update folder list UI to show selected folder
   renderTitleFolderList();
 
   // Reload titles for this folder
-  loadTitleSuggestions();
-
-  // Save to server
-  await saveTitleRotationSettings();
+  await loadTitleSuggestions();
 
   // Reload next title preview
   loadNextRotationTitle();
@@ -14805,15 +14843,20 @@ function renderTitleFolderList() {
 
   titleFolders.forEach(f => {
     const isSelected = selectedTitleFolderId === f.id;
+    const rotOn = f.rotation_enabled !== 0;
+    const totalCount = f.title_count || 0;
+    const pos = totalCount > 0 ? ((f.current_index || 0) % totalCount) + 1 : 0;
+    const rotBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded font-medium ${rotOn ? 'bg-green-500/20 text-green-400' : 'bg-gray-700/60 text-gray-400'}" title="Status rotasi folder ini">${rotOn ? `ON · ${pos}/${totalCount}` : 'OFF'}</span>`;
     html += `
       <div class="flex items-center justify-between py-1 px-2 rounded mt-1 transition-all ${isSelected ? 'bg-primary/20 border border-primary/40 text-white font-medium' : 'text-gray-300 hover:bg-dark-700/50'}">
         <div class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer" onclick="selectTitleFolder('${escapeJsString(f.id)}')">
           <span style="color: ${f.color}">📁</span>
           <span class="text-xs truncate">${escapeHtml(f.name)}</span>
-          <span class="text-[10px] text-gray-400">(${f.title_count || 0})</span>
+          <span class="text-[10px] text-gray-400">(${totalCount})</span>
         </div>
         <div class="flex items-center gap-1">
-          ${isSelected ? '<span class="text-[10px] text-primary bg-primary/20 px-1.5 py-0.5 rounded font-medium mr-1">Aktif</span>' : ''}
+          ${rotBadge}
+          ${isSelected ? '<span class="text-[10px] text-primary bg-primary/20 px-1.5 py-0.5 rounded font-medium">Aktif</span>' : ''}
           <button type="button" onclick="event.stopPropagation();openEditFolderModal('${escapeJsString(f.id)}','${escapeJsString(f.name)}','${f.color}')"
             class="px-1.5 py-0.5 text-xs text-yellow-400 hover:bg-yellow-500/20 rounded" title="Edit folder">✎</button>
           <button type="button" onclick="event.stopPropagation();deleteTitleFolder('${escapeJsString(f.id)}')"
@@ -14840,26 +14883,39 @@ function renderTitleFolderList() {
 /**
  * Select folder filter
  */
-function selectTitleFolder(folderId) {
+async function selectTitleFolder(folderId) {
   selectedTitleFolderId = (folderId && folderId !== 'all') ? folderId : null;
 
-  // Also sync with rotation folder if auto rotation is enabled and a specific folder is clicked
-  if (titleAutoRotationEnabled) {
-    if (selectedTitleFolderId && selectedTitleFolderId !== 'unassigned') {
-      titleRotationFolderId = selectedTitleFolderId;
-    } else {
-      titleRotationFolderId = null;
-    }
-    const rotationSelect = document.getElementById('titleRotationFolderSelect');
-    if (rotationSelect) {
-      rotationSelect.value = titleRotationFolderId || '';
-    }
-    saveTitleRotationSettings();
-    loadNextRotationTitle();
+  // Bind rotation folder strictly to the selected folder (or null for Semua Judul / Tanpa Folder)
+  if (selectedTitleFolderId && selectedTitleFolderId !== 'unassigned') {
+    titleRotationFolderId = selectedTitleFolderId;
+  } else {
+    titleRotationFolderId = null;
   }
 
+  const rotationSelect = document.getElementById('titleRotationFolderSelect');
+  if (rotationSelect) {
+    rotationSelect.value = titleRotationFolderId || '';
+  }
+
+  // Persist selected folderId without overwriting that folder's saved rotation_enabled
+  try {
+    await fetch('/api/title-rotation/settings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': getCsrfToken()
+      },
+      body: JSON.stringify({ folderId: titleRotationFolderId })
+    });
+  } catch (e) {
+    console.warn('Error syncing rotation folder selection:', e);
+  }
+
+  await loadTitleRotationSettings(titleRotationFolderId || 'all');
   renderTitleFolderList();
-  loadTitleSuggestions();
+  await loadTitleSuggestions();
+  loadNextRotationTitle();
 }
 
 /**
@@ -15174,18 +15230,25 @@ function renderTitleManagerList() {
  */
 async function setTitleRotationStart(index) {
   try {
-    // Save the new rotation index
+    const activeFolderId = titleRotationFolderId || (selectedTitleFolderId && selectedTitleFolderId !== 'unassigned' ? selectedTitleFolderId : null);
+
+    // Save the new rotation index (per-folder if a folder is selected)
     await fetch('/api/title-rotation/update-index', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-Token': getCsrfToken()
       },
-      body: JSON.stringify({ newIndex: index })
+      body: JSON.stringify({ newIndex: index, folderId: activeFolderId })
     });
 
     // Update local state
     window.currentTitleRotationIndex = index;
+    if (activeFolderId) {
+      const f = titleFolders.find(folder => folder.id === activeFolderId);
+      if (f) f.current_index = index;
+      renderTitleFolderList();
+    }
 
     // Re-render list to show new position
     renderTitleManagerList();
@@ -15542,7 +15605,7 @@ async function selectTitle(id, title) {
     console.error('Error incrementing use count:', error);
   }
 
-  // If auto rotation is enabled, move NEXT indicator to the next title
+  // If auto rotation is enabled, move NEXT indicator to the next title (isolated per folder)
   if (titleAutoRotationEnabled) {
     // Find the index of the selected title
     const selectedIndex = titleSuggestions.findIndex(t => t.id === id);
@@ -15550,6 +15613,8 @@ async function selectTitle(id, title) {
     if (selectedIndex !== -1) {
       // Calculate next index (wrap around to 0 if at end)
       const nextIndex = (selectedIndex + 1) % titleSuggestions.length;
+      const selectedItem = titleSuggestions[selectedIndex];
+      const activeFolderId = titleRotationFolderId || (selectedItem && selectedItem.folder_id) || (selectedTitleFolderId && selectedTitleFolderId !== 'unassigned' ? selectedTitleFolderId : null);
 
       // Update rotation index to next position
       try {
@@ -15559,11 +15624,16 @@ async function selectTitle(id, title) {
             'Content-Type': 'application/json',
             'X-CSRF-Token': getCsrfToken()
           },
-          body: JSON.stringify({ newIndex: nextIndex })
+          body: JSON.stringify({ newIndex: nextIndex, folderId: activeFolderId })
         });
 
         // Update local state
         window.currentTitleRotationIndex = nextIndex;
+        if (activeFolderId) {
+          const f = titleFolders.find(folder => folder.id === activeFolderId);
+          if (f) f.current_index = nextIndex;
+          renderTitleFolderList();
+        }
 
         // Update rotation preview
         loadNextRotationTitle();
@@ -15728,7 +15798,7 @@ async function selectTitleFromDropdown(id, title, context = 'edit') {
     console.error('Error incrementing use count:', error);
   }
 
-  // If auto rotation is enabled, move NEXT indicator to the next title
+  // If auto rotation is enabled, move NEXT indicator to the next title (isolated per folder)
   if (titleAutoRotationEnabled) {
     // Find the index of the selected title
     const selectedIndex = titleSuggestions.findIndex(t => t.id === id);
@@ -15736,6 +15806,8 @@ async function selectTitleFromDropdown(id, title, context = 'edit') {
     if (selectedIndex !== -1) {
       // Calculate next index (wrap around to 0 if at end)
       const nextIndex = (selectedIndex + 1) % titleSuggestions.length;
+      const selectedItem = titleSuggestions[selectedIndex];
+      const activeFolderId = titleRotationFolderId || (selectedItem && selectedItem.folder_id) || (selectedTitleFolderId && selectedTitleFolderId !== 'unassigned' ? selectedTitleFolderId : null);
 
       // Update rotation index to next position
       try {
@@ -15745,11 +15817,16 @@ async function selectTitleFromDropdown(id, title, context = 'edit') {
             'Content-Type': 'application/json',
             'X-CSRF-Token': getCsrfToken()
           },
-          body: JSON.stringify({ newIndex: nextIndex })
+          body: JSON.stringify({ newIndex: nextIndex, folderId: activeFolderId })
         });
 
         // Update local state
         window.currentTitleRotationIndex = nextIndex;
+        if (activeFolderId) {
+          const f = titleFolders.find(folder => folder.id === activeFolderId);
+          if (f) f.current_index = nextIndex;
+          renderTitleFolderList();
+        }
 
         // Update rotation preview
         loadNextRotationTitle();

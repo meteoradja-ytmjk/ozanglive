@@ -35,6 +35,19 @@ class TitleFolder {
           }
         });
 
+        // Add per-folder rotation columns to title_folders if not exists
+        db.run(`ALTER TABLE title_folders ADD COLUMN rotation_enabled INTEGER DEFAULT 1`, (err) => {
+          if (err && !err.message.includes('duplicate column')) {
+            console.log('rotation_enabled column may already exist');
+          }
+        });
+
+        db.run(`ALTER TABLE title_folders ADD COLUMN current_index INTEGER DEFAULT 0`, (err) => {
+          if (err && !err.message.includes('duplicate column')) {
+            console.log('current_index column may already exist');
+          }
+        });
+
         // Create index for faster queries
         db.run(`CREATE INDEX IF NOT EXISTS idx_title_folders_user ON title_folders(user_id)`, (err) => {
           if (err) {
@@ -156,6 +169,58 @@ class TitleFolder {
             return reject(err);
           }
           resolve({ success: true, updated: this.changes > 0 });
+        }
+      );
+    });
+  }
+
+  /**
+   * Update per-folder rotation settings (rotation_enabled and/or current_index)
+   */
+  static updateRotationSettings(id, userId, { rotation_enabled, current_index } = {}) {
+    const fields = [];
+    const values = [];
+
+    if (rotation_enabled !== undefined) {
+      fields.push('rotation_enabled = ?');
+      values.push(rotation_enabled ? 1 : 0);
+    }
+    if (current_index !== undefined && current_index !== null && !isNaN(parseInt(current_index))) {
+      fields.push('current_index = ?');
+      values.push(Math.max(0, parseInt(current_index)));
+    }
+
+    if (fields.length === 0) {
+      return Promise.resolve({ success: true, updated: false });
+    }
+
+    fields.push('updated_at = CURRENT_TIMESTAMP');
+    values.push(id, userId);
+
+    return new Promise((resolve, reject) => {
+      db.run(
+        `UPDATE title_folders SET ${fields.join(', ')} WHERE id = ? AND user_id = ?`,
+        values,
+        function(err) {
+          if (err) return reject(err);
+          resolve({ success: true, updated: this.changes > 0 });
+        }
+      );
+    });
+  }
+
+  /**
+   * Update per-folder rotation current_index
+   */
+  static updateRotationIndex(id, userId, newIndex) {
+    const safeIndex = Math.max(0, parseInt(newIndex) || 0);
+    return new Promise((resolve, reject) => {
+      db.run(
+        `UPDATE title_folders SET current_index = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?`,
+        [safeIndex, id, userId],
+        function(err) {
+          if (err) return reject(err);
+          resolve({ success: true, updated: this.changes > 0, currentIndex: safeIndex });
         }
       );
     });

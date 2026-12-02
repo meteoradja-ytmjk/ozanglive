@@ -15946,12 +15946,33 @@ app.delete('/api/title-folders/:id', isAuthenticated, async (req, res) => {
 // Get title rotation settings for user
 app.get('/api/title-rotation/settings', isAuthenticated, async (req, res) => {
   try {
+    const rawFolderId = req.query.folderId;
+    const explicitAll = rawFolderId === 'all' || rawFolderId === 'null' || rawFolderId === '';
+    const requestedFolderId = (rawFolderId && rawFolderId !== 'null' && rawFolderId !== 'undefined' && rawFolderId !== 'all' && rawFolderId !== 'unassigned' && rawFolderId !== '') ? rawFolderId : null;
+
     const settings = await getUserTitleRotationSettings(req.session.userId);
+    const targetFolderId = requestedFolderId || (!explicitAll ? settings.folderId : null);
+
+    if (targetFolderId) {
+      const folder = await TitleFolder.findById(targetFolderId, req.session.userId);
+      if (folder) {
+        return res.json({
+          success: true,
+          enabled: folder.rotation_enabled !== 0,
+          folderId: folder.id,
+          folderName: folder.name,
+          currentIndex: folder.current_index || 0,
+          isPerFolder: true
+        });
+      }
+    }
+
     res.json({
       success: true,
       enabled: settings.enabled || false,
-      folderId: settings.folderId || null,
-      currentIndex: settings.currentIndex || 0
+      folderId: explicitAll ? null : (settings.folderId || null),
+      currentIndex: settings.currentIndex || 0,
+      isPerFolder: false
     });
   } catch (error) {
     console.error('Error getting title rotation settings:', error);
@@ -15959,14 +15980,25 @@ app.get('/api/title-rotation/settings', isAuthenticated, async (req, res) => {
   }
 });
 
-// Save title rotation settings for user
+// Save title rotation settings for user (supports per-folder isolation)
 app.post('/api/title-rotation/settings', isAuthenticated, async (req, res) => {
   try {
-    const { enabled, folderId } = req.body;
+    const { enabled, folderId, currentIndex } = req.body;
+    const cleanFolderId = (folderId && folderId !== 'null' && folderId !== 'undefined' && folderId !== 'all' && folderId !== 'unassigned' && folderId !== '') ? folderId : null;
+
+    const currentGlobal = await getUserTitleRotationSettings(req.session.userId);
     await saveTitleRotationSettings(req.session.userId, {
-      enabled: enabled || false,
-      folderId: folderId || null
+      enabled: enabled !== undefined ? !!enabled : currentGlobal.enabled,
+      folderId: cleanFolderId
     });
+
+    if (cleanFolderId) {
+      await TitleFolder.updateRotationSettings(cleanFolderId, req.session.userId, {
+        rotation_enabled: enabled,
+        current_index: currentIndex
+      });
+    }
+
     res.json({ success: true });
   } catch (error) {
     console.error('Error saving title rotation settings:', error);
@@ -15979,15 +16011,21 @@ app.get('/api/title-rotation/next', isAuthenticated, async (req, res) => {
   try {
     const rawFolderId = req.query.folderId;
     const folderId = (rawFolderId && rawFolderId !== 'null' && rawFolderId !== 'undefined' && rawFolderId !== 'all' && rawFolderId !== '') ? rawFolderId : null;
+    const realFolderId = (folderId && folderId !== 'unassigned') ? folderId : null;
     const hasCurrentIndex = req.query.currentIndex !== undefined && req.query.currentIndex !== '' && !isNaN(parseInt(req.query.currentIndex));
     const currentIndex = hasCurrentIndex ? parseInt(req.query.currentIndex) : null;
     const ignorePinned = req.query.ignorePinned === 'true' || req.query.ignorePinned === '1';
 
-    // Use provided currentIndex or get from settings
+    // Use provided currentIndex, or per-folder current_index, or global settings
     let indexToUse = currentIndex;
     if (indexToUse === null) {
-      const settings = await getUserTitleRotationSettings(req.session.userId);
-      indexToUse = settings.currentIndex || 0;
+      if (realFolderId) {
+        const folder = await TitleFolder.findById(realFolderId, req.session.userId);
+        indexToUse = folder ? (folder.current_index || 0) : 0;
+      } else {
+        const settings = await getUserTitleRotationSettings(req.session.userId);
+        indexToUse = settings.currentIndex || 0;
+      }
     }
 
     const result = await TitleSuggestion.getNextTitle(
@@ -16016,17 +16054,24 @@ app.post('/api/title-rotation/sequence', isAuthenticated, async (req, res) => {
   try {
     const { folderId, startIndex, count = 1, templateTitles = [], ignorePinned = true } = req.body;
     const cleanFolderId = (folderId && folderId !== 'null' && folderId !== 'undefined' && folderId !== 'all') ? folderId : null;
+    const realFolderId = (cleanFolderId && cleanFolderId !== 'unassigned') ? cleanFolderId : null;
     const titles = await TitleSuggestion.getTitlesByFolder(req.session.userId, cleanFolderId);
+    const folder = realFolderId ? await TitleFolder.findById(realFolderId, req.session.userId) : null;
 
     if (!titles || titles.length === 0) {
-      return res.json({ success: true, sequence: [], startIndex: 0, finalNextIndex: 0, totalCount: 0 });
+      return res.json({ success: true, sequence: [], startIndex: 0, finalNextIndex: 0, totalCount: 0, rotationEnabled: folder ? (folder.rotation_enabled !== 0) : true });
     }
 
     let start = (startIndex !== undefined && startIndex !== null && startIndex !== '' && !isNaN(parseInt(startIndex)))
       ? parseInt(startIndex)
       : null;
 
-    // If start index is not provided or is 0, auto-detect continuation after initial template titles
+    // Prioritize per-folder user-chosen current_index if set (> 0) when startIndex wasn't explicitly specified
+    if (start === null && folder && (folder.current_index || 0) > 0) {
+      start = folder.current_index;
+    }
+
+    // If start index is still not provided or is 0, auto-detect continuation after initial template titles
     if ((start === null || start === 0) && Array.isArray(templateTitles) && templateTitles.length > 0) {
       const contIdx = await TitleSuggestion.getContinuationIndex(req.session.userId, cleanFolderId, templateTitles);
       if (contIdx > 0 || start === null) {
@@ -16036,8 +16081,12 @@ app.post('/api/title-rotation/sequence', isAuthenticated, async (req, res) => {
     }
 
     if (start === null || isNaN(start) || start < 0) {
-      const userSettings = await getUserTitleRotationSettings(req.session.userId);
-      start = userSettings.currentIndex || 0;
+      if (folder) {
+        start = folder.current_index || 0;
+      } else {
+        const userSettings = await getUserTitleRotationSettings(req.session.userId);
+        start = userSettings.currentIndex || 0;
+      }
     }
 
     const requestedCount = Math.max(parseInt(count) || 1, 1);
@@ -16062,7 +16111,8 @@ app.post('/api/title-rotation/sequence', isAuthenticated, async (req, res) => {
       sequence: resultSequence,
       startIndex: start,
       finalNextIndex: cur,
-      totalCount: titles.length
+      totalCount: titles.length,
+      rotationEnabled: folder ? (folder.rotation_enabled !== 0) : true
     });
   } catch (error) {
     console.error('Error generating title rotation sequence:', error);
@@ -16140,8 +16190,13 @@ app.post('/api/thumbnail-rotation/sequence', isAuthenticated, async (req, res) =
 // Update title rotation index
 app.post('/api/title-rotation/update-index', isAuthenticated, async (req, res) => {
   try {
-    const { newIndex } = req.body;
-    await updateTitleRotationIndex(req.session.userId, newIndex || 0);
+    const { newIndex, folderId } = req.body;
+    const cleanFolderId = (folderId && folderId !== 'null' && folderId !== 'undefined' && folderId !== 'all' && folderId !== 'unassigned' && folderId !== '') ? folderId : null;
+    if (cleanFolderId) {
+      await TitleFolder.updateRotationIndex(cleanFolderId, req.session.userId, newIndex || 0);
+    } else {
+      await updateTitleRotationIndex(req.session.userId, newIndex || 0);
+    }
     res.json({ success: true });
   } catch (error) {
     console.error('Error updating title rotation index:', error);
