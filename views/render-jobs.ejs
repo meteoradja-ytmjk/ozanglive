@@ -765,22 +765,36 @@ button[onclick*="deleteJob"] {
       <div class="step-content">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <label class="text-xs font-semibold text-gray-300 flex items-center gap-1">
-                <i class="ti ti-text-size text-xs text-primary"></i>Video Title
-              </label>
+            <div class="flex items-start md:items-center justify-between gap-2 mb-1.5">
+              <div>
+                <label class="text-xs font-semibold text-gray-300 flex items-center gap-1">
+                  <i class="ti ti-text-size text-xs text-primary"></i>Video Title
+                </label>
+                <p class="text-[11px] text-gray-400 mt-0.5 md:hidden">Masukkan judul video</p>
+              </div>
               <div class="flex items-center gap-1.5">
-                <span id="renderTitleCharCounter" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-dark-900 text-gray-400 border border-gray-700/70">1 / 100</span>
-                <button type="button" onclick="autoFillNextRenderTitle()" class="px-2 py-0.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition-all active:scale-95" title="Isi otomatis judul berikutnya dari folder channel">
-                  <i class="ti ti-bolt text-xs"></i> Auto-Fill
+                <span id="renderTitleCharCounter" class="text-[11px] font-mono px-2 py-0.5 rounded-full md:rounded bg-dark-900 text-gray-400 border border-gray-700/70">1 / 100</span>
+                <button type="button" onclick="autoFillNextRenderTitle()" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition-all active:scale-95" title="Isi otomatis judul berikutnya dari folder channel">
+                  <i class="ti ti-sparkles text-xs"></i> Auto-Fill
                 </button>
-                <button type="button" onclick="openRenderTitleBankModal()" class="px-2 py-0.5 bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 rounded-lg text-[11px] font-semibold transition-all active:scale-95" title="Kelola & Import judul .txt per channel">
+                <button type="button" onclick="openRenderTitleBankModal()" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 rounded-lg text-[11px] font-semibold transition-all active:scale-95" title="Kelola & Import judul .txt per channel">
                   <i class="ti ti-file-text text-xs"></i> Bank Judul (.txt)
                 </button>
               </div>
             </div>
             <input type="text" id="title" value="1" placeholder="Enter video title" oninput="updateRenderTitleCharCounter()" class="w-full bg-dark-900 text-white px-3.5 py-2.5 border border-gray-700 rounded-xl text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-medium">
-            <div id="renderTitleBankBadge" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/25 text-[11px] text-primary">
+            <!-- Mobile 2-Column Action Buttons -->
+            <div class="grid grid-cols-2 gap-2.5 mt-2.5 md:hidden">
+              <button type="button" onclick="autoFillNextRenderTitle()" class="flex flex-col items-center justify-center gap-1 py-3 px-3 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-xl transition-all active:scale-95">
+                <i class="ti ti-sparkles text-lg"></i>
+                <span class="text-xs font-semibold">Auto Fill</span>
+              </button>
+              <button type="button" onclick="openRenderTitleBankModal()" class="flex flex-col items-center justify-center gap-1 py-3 px-3 bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 rounded-xl transition-all active:scale-95">
+                <i class="ti ti-file-text text-lg"></i>
+                <span class="text-xs font-semibold">Bank Judul</span>
+              </button>
+            </div>
+            <div id="renderTitleBankBadge" class="hidden mt-2 flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/25 text-[11px] text-primary">
               <span><i class="ti ti-link mr-1"></i>Dari Bank Judul — otomatis dihapus saat render dibuat</span>
               <button type="button" onclick="clearSelectedRenderTitleBank()" class="text-gray-400 hover:text-white underline">Batal</button>
             </div>
@@ -6688,80 +6702,88 @@ document.getElementById('enableDualAudio')?.addEventListener('change', (e) => {
 </script>
 
 <!-- Modern .txt Title Bank & Importer Modal -->
-<div id="renderTitleBankModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3 md:p-6">
-  <div class="bg-dark-800 border border-gray-700/80 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+<div id="renderTitleBankModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-2.5 md:p-6">
+  <div class="bg-dark-800 border border-gray-700/80 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
     <!-- Header -->
-    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-700/70 bg-dark-900/60">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
+    <div class="flex items-center justify-between gap-2 px-4 md:px-5 py-3.5 border-b border-gray-700/70 bg-dark-900/60">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary flex-shrink-0">
           <i class="ti ti-file-text text-lg"></i>
         </div>
-        <div>
-          <h3 class="text-base font-bold text-white">Bank Judul & Importer .txt</h3>
-          <p class="text-xs text-gray-400">Klik judul untuk auto-fill • Otomatis terhapus setelah render dibuat</p>
+        <div class="min-w-0">
+          <h3 class="text-sm md:text-base font-bold text-white truncate">Bank Judul &amp; Importer .txt</h3>
+          <p class="text-[11px] md:text-xs text-gray-400 truncate">Klik judul untuk auto-fill • Terhapus saat render dibuat</p>
         </div>
       </div>
-      <button type="button" onclick="closeRenderTitleBankModal()" class="w-8 h-8 rounded-lg bg-dark-700 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center transition-colors">
+      <button type="button" onclick="closeRenderTitleBankModal()" class="w-8 h-8 rounded-lg bg-dark-700 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center flex-shrink-0 transition-colors">
         <i class="ti ti-x text-base"></i>
       </button>
     </div>
 
-    <!-- Folder Selector & Export Bar -->
-    <div class="px-5 py-3 bg-dark-900/30 border-b border-gray-700/60 flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2 flex-1 min-w-[220px]">
-        <span class="text-xs font-semibold text-gray-400 whitespace-nowrap"><i class="ti ti-folder text-primary mr-1"></i>Folder / Channel:</span>
-        <select id="rtbFolderSelect" onchange="onRtbFolderChange(this.value)" class="flex-1 bg-dark-900 text-white px-3 py-1.5 border border-gray-700 rounded-lg text-xs focus:outline-none focus:border-primary">
-          <option value="">🌐 Semua Judul</option>
+    <!-- Folder Selector & Action Bar (Mobile-friendly) -->
+    <div class="px-4 md:px-5 py-3 bg-dark-900/30 border-b border-gray-700/60 flex flex-col md:flex-row md:items-center gap-2">
+      <div class="flex items-center gap-2 flex-1 min-w-0">
+        <i class="ti ti-folder text-primary text-sm flex-shrink-0"></i>
+        <select id="rtbFolderSelect" onchange="onRtbFolderChange(this.value)" class="w-full min-w-0 bg-dark-900 text-white px-3 py-2 border border-gray-700 rounded-xl text-xs focus:outline-none focus:border-primary">
+          <option value="">-- Pilih / Buat Folder Channel --</option>
         </select>
-        <button type="button" onclick="createRtbQuickFolder()" class="px-2.5 py-1.5 bg-dark-700 hover:bg-primary/20 text-gray-200 hover:text-primary border border-gray-600/70 rounded-lg text-xs font-medium whitespace-nowrap transition-colors" title="Buat folder baru untuk channel ini">
-          + Folder
-        </button>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="exportRtbTitlesTxt()" class="px-3 py-1.5 bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 border border-blue-500/30 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors">
-          <i class="ti ti-download text-sm"></i> Export .txt
+      <div class="grid grid-cols-3 md:flex items-center gap-2 flex-shrink-0">
+        <button type="button" onclick="createRtbQuickFolder()" class="px-2.5 py-2 bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap transition-colors" title="Buat folder channel baru">
+          <i class="ti ti-folder-plus text-sm"></i><span>+ Folder</span>
+        </button>
+        <button type="button" id="rtbDeleteFolderBtn" onclick="deleteRtbActiveFolder()" class="px-2.5 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/25 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap transition-colors disabled:opacity-40" title="Hapus folder terpilih">
+          <i class="ti ti-trash text-sm"></i><span>Hapus</span>
+        </button>
+        <button type="button" onclick="exportRtbTitlesTxt()" class="px-2.5 py-2 bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 border border-blue-500/30 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 whitespace-nowrap transition-colors">
+          <i class="ti ti-download text-sm"></i><span>Export</span>
         </button>
       </div>
     </div>
 
     <!-- Tabs -->
-    <div class="px-5 pt-3 flex items-center gap-2 border-b border-gray-700/60 bg-dark-800">
-      <button type="button" id="rtbTabListBtn" onclick="switchRtbTab('list')" class="px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-primary text-primary bg-primary/10 transition-colors">
-        📋 Daftar Judul (<span id="rtbTitleCount">0</span>)
+    <div class="px-4 md:px-5 pt-2.5 grid grid-cols-2 md:flex items-center gap-1.5 md:gap-2 border-b border-gray-700/60 bg-dark-800">
+      <button type="button" id="rtbTabListBtn" onclick="switchRtbTab('list')" class="px-3 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-primary text-primary bg-primary/10 text-center whitespace-nowrap transition-colors">
+        📋 Daftar (<span id="rtbTitleCount">0</span>)
       </button>
-      <button type="button" id="rtbTabImportBtn" onclick="switchRtbTab('import')" class="px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-gray-400 hover:text-white transition-colors">
-        📄 Import .txt / Paste Massal
+      <button type="button" id="rtbTabImportBtn" onclick="switchRtbTab('import')" class="px-3 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-gray-400 hover:text-white text-center whitespace-nowrap transition-colors">
+        📄 Import .txt
       </button>
     </div>
 
     <!-- Body -->
-    <div class="flex-1 overflow-y-auto p-5">
+    <div class="flex-1 overflow-y-auto p-4 md:p-5">
       <!-- Tab 1: Title List -->
       <div id="rtbTabList" class="space-y-3">
         <div class="flex items-center gap-2">
-          <div class="relative flex-1">
+          <div class="relative flex-1 min-w-0">
             <i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm"></i>
-            <input type="text" id="rtbSearchInput" oninput="renderRtbTitleList()" placeholder="Cari judul di folder ini..." class="w-full bg-dark-900 text-white pl-9 pr-3 py-2 border border-gray-700 rounded-xl text-xs focus:outline-none focus:border-primary">
+            <input type="text" id="rtbSearchInput" oninput="renderRtbTitleList()" placeholder="Cari judul..." class="w-full bg-dark-900 text-white pl-9 pr-3 py-2 border border-gray-700 rounded-xl text-xs focus:outline-none focus:border-primary">
           </div>
-          <button type="button" onclick="autoFillNextRenderTitle(true)" class="px-3 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-semibold whitespace-nowrap">
-            ⚡ Pakai Judul #1
+          <button type="button" onclick="autoFillNextRenderTitle(true)" class="px-3 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-semibold whitespace-nowrap flex-shrink-0">
+            ⚡ Pakai #1
           </button>
         </div>
 
-        <div id="rtbTitleListContainer" class="space-y-1.5 max-h-[46vh] overflow-y-auto pr-1">
+        <div id="rtbTitleListContainer" class="space-y-1.5 max-h-[44vh] overflow-y-auto pr-1">
           <div class="text-center py-8 text-gray-500 text-xs">Memuat daftar judul...</div>
         </div>
       </div>
 
       <!-- Tab 2: Modern .txt Importer -->
-      <div id="rtbTabImport" class="hidden space-y-4">
-        <div id="rtbDropZone" class="border-2 border-dashed border-gray-600 hover:border-primary/70 rounded-2xl p-5 text-center bg-dark-900/50 transition-all cursor-pointer" onclick="document.getElementById('rtbFileInput').click()">
+      <div id="rtbTabImport" class="hidden space-y-3.5">
+        <div id="rtbImportFolderNotice" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2">
+          <span class="text-xs text-amber-300">Buat atau pilih folder channel dulu sebelum import .txt.</span>
+          <button type="button" onclick="createRtbQuickFolder()" class="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 rounded-lg text-xs font-semibold whitespace-nowrap">+ Buat Folder</button>
+        </div>
+
+        <div id="rtbDropZone" class="border-2 border-dashed border-gray-600 hover:border-primary/70 rounded-2xl p-4 md:p-5 text-center bg-dark-900/50 transition-all cursor-pointer" onclick="document.getElementById('rtbFileInput').click()">
           <input type="file" id="rtbFileInput" accept=".txt,text/plain" multiple class="hidden" onchange="handleRtbFileSelect(this.files)">
-          <div class="w-11 h-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center mx-auto mb-2">
-            <i class="ti ti-cloud-upload text-2xl"></i>
+          <div class="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center mx-auto mb-2">
+            <i class="ti ti-cloud-upload text-xl"></i>
           </div>
-          <p class="text-sm font-semibold text-white">Tarik &amp; lepas file <span class="text-primary">.txt</span> di sini, atau klik untuk memilih</p>
-          <p class="text-xs text-gray-400 mt-1">1 baris = 1 judul • Bisa pilih banyak file .txt sekaligus</p>
+          <p class="text-xs md:text-sm font-semibold text-white">Tarik &amp; lepas file <span class="text-primary">.txt</span>, atau klik pilih file</p>
+          <p class="text-[11px] text-gray-400 mt-1">1 baris = 1 judul • Bisa pilih banyak file .txt</p>
         </div>
 
         <div>
@@ -6852,11 +6874,11 @@ function updateRenderTitleCharCounter() {
   const len = (input.value || '').length;
   counter.textContent = `${len} / 100`;
   if (len > 100) {
-    counter.className = 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 font-semibold';
+    counter.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full md:rounded bg-red-500/20 text-red-400 border border-red-500/40 font-semibold';
   } else if (len >= 85) {
-    counter.className = 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30';
+    counter.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full md:rounded bg-amber-500/15 text-amber-400 border border-amber-500/30';
   } else {
-    counter.className = 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-dark-900 text-gray-400 border border-gray-700/70';
+    counter.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full md:rounded bg-dark-900 text-gray-400 border border-gray-700/70';
   }
 }
 
@@ -6875,10 +6897,16 @@ function clearSelectedRenderTitleBank() {
 
 async function loadRtbFolders() {
   try {
-    const res = await fetch('/api/title-folders', { headers: rtbHeaders(false) });
+    const res = await fetch('/api/render/title-folders', { headers: rtbHeaders(false) });
     const data = await res.json();
     if (data.success) {
       rtbFolders = data.folders || [];
+      if (rtbActiveFolderId && !rtbFolders.some(f => f.id === rtbActiveFolderId)) {
+        rtbActiveFolderId = '';
+      }
+      if (!rtbActiveFolderId && rtbFolders.length > 0) {
+        rtbActiveFolderId = rtbFolders[0].id;
+      }
       renderRtbFolderDropdown();
     }
   } catch (e) {
@@ -6888,27 +6916,35 @@ async function loadRtbFolders() {
 
 function renderRtbFolderDropdown() {
   const sel = document.getElementById('rtbFolderSelect');
+  const delBtn = document.getElementById('rtbDeleteFolderBtn');
+  const notice = document.getElementById('rtbImportFolderNotice');
   if (!sel) return;
-  const opts = ['<option value="">🌐 Semua Judul</option>'];
+  const opts = rtbFolders.length === 0
+    ? ['<option value="">-- Belum ada folder (buat dulu) --</option>']
+    : ['<option value="">-- Pilih Folder Channel --</option>'];
   rtbFolders.forEach(f => {
     opts.push(`<option value="${escapeRtbHtml(f.id)}">📁 ${escapeRtbHtml(f.name)} (${f.title_count || 0})</option>`);
   });
   sel.innerHTML = opts.join('');
   sel.value = rtbActiveFolderId || '';
+  if (delBtn) delBtn.disabled = !rtbActiveFolderId;
+  if (notice) notice.classList.toggle('hidden', !!rtbActiveFolderId);
 }
 
 async function loadRtbTitles() {
   const container = document.getElementById('rtbTitleListContainer');
+  const countEl = document.getElementById('rtbTitleCount');
+  if (!rtbActiveFolderId) {
+    rtbTitles = [];
+    if (countEl) countEl.textContent = '0';
+    renderRtbTitleList();
+    return;
+  }
   try {
-    let url = '/api/title-suggestions';
-    if (rtbActiveFolderId) {
-      url += `?folderId=${encodeURIComponent(rtbActiveFolderId)}`;
-    }
-    const res = await fetch(url, { headers: rtbHeaders(false) });
+    const res = await fetch(`/api/render/titles?folderId=${encodeURIComponent(rtbActiveFolderId)}`, { headers: rtbHeaders(false) });
     const data = await res.json();
     if (data.success) {
       rtbTitles = data.titles || [];
-      const countEl = document.getElementById('rtbTitleCount');
       if (countEl) countEl.textContent = rtbTitles.length;
       renderRtbTitleList();
     }
@@ -6921,14 +6957,27 @@ async function loadRtbTitles() {
 function renderRtbTitleList() {
   const container = document.getElementById('rtbTitleListContainer');
   if (!container) return;
+
+  if (!rtbActiveFolderId) {
+    container.innerHTML = `
+      <div class="text-center py-8 px-4 bg-dark-900/40 rounded-xl border border-gray-700/50 space-y-2.5">
+        <p class="text-xs text-gray-300 font-medium">Belum ada folder channel dipilih.</p>
+        <p class="text-[11px] text-gray-400">Buat folder untuk channel Anda, lalu import file .txt berisi daftar judul.</p>
+        <div class="flex items-center justify-center gap-2 pt-1">
+          <button type="button" onclick="createRtbQuickFolder()" class="px-3 py-1.5 bg-primary/20 hover:bg-primary/30 text-primary rounded-lg text-xs font-semibold">+ Buat Folder</button>
+        </div>
+      </div>`;
+    return;
+  }
+
   const query = (document.getElementById('rtbSearchInput')?.value || '').trim().toLowerCase();
   const filtered = query ? rtbTitles.filter(t => (t.title || '').toLowerCase().includes(query)) : rtbTitles;
 
   if (filtered.length === 0) {
     container.innerHTML = `
       <div class="text-center py-8 bg-dark-900/40 rounded-xl border border-gray-700/50">
-        <p class="text-xs text-gray-400">${rtbTitles.length === 0 ? 'Belum ada judul di folder ini.' : 'Tidak ada judul yang cocok.'}</p>
-        ${rtbTitles.length === 0 ? '<button type="button" onclick="switchRtbTab(\'import\')" class="mt-2 px-3 py-1.5 bg-primary/20 text-primary rounded-lg text-xs font-semibold">+ Import dari .txt</button>' : ''}
+        <p class="text-xs text-gray-400">${rtbTitles.length === 0 ? 'Folder ini masih kosong. Upload file .txt untuk mengisi judul.' : 'Tidak ada judul yang cocok.'}</p>
+        ${rtbTitles.length === 0 ? '<button type="button" onclick="switchRtbTab(\'import\')" class="mt-2.5 px-3 py-1.5 bg-primary/20 text-primary rounded-lg text-xs font-semibold">📄 Upload / Import .txt</button>' : ''}
       </div>`;
     return;
   }
@@ -6976,7 +7025,7 @@ async function autoFillNextRenderTitle(fromModal = false) {
 
 async function deleteRtbTitleItem(id) {
   try {
-    const res = await fetch(`/api/title-suggestions/${encodeURIComponent(id)}`, {
+    const res = await fetch(`/api/render/titles/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: rtbHeaders(false)
     });
@@ -6999,7 +7048,7 @@ async function consumeUsedRenderTitleBankItem() {
   const id = window.selectedRenderTitleBankId;
   if (!id) return;
   try {
-    await fetch(`/api/title-suggestions/${encodeURIComponent(id)}`, {
+    await fetch(`/api/render/titles/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: rtbHeaders(false)
     });
@@ -7037,6 +7086,7 @@ async function onRtbFolderChange(folderId) {
   if (channelId) {
     saveRtbChannelMap(channelId, rtbActiveFolderId);
   }
+  renderRtbFolderDropdown();
   await loadRtbTitles();
   analyzeRtbImportLines();
 }
@@ -7044,13 +7094,13 @@ async function onRtbFolderChange(folderId) {
 async function createRtbQuickFolder() {
   const sel = document.getElementById('targetAccountId');
   const defaultName = (sel && sel.value && sel.options[sel.selectedIndex]) ? sel.options[sel.selectedIndex].text.trim() : '';
-  const name = prompt('Nama folder judul baru:', defaultName);
+  const name = prompt('Nama folder channel baru:', defaultName);
   if (!name || !name.trim()) return;
   try {
-    const res = await fetch('/api/title-folders', {
+    const res = await fetch('/api/render/title-folders', {
       method: 'POST',
       headers: rtbHeaders(true),
-      body: JSON.stringify({ name: name.trim(), color: '#8B5CF6' })
+      body: JSON.stringify({ name: name.trim(), channelId: sel?.value || null })
     });
     const data = await res.json();
     if (data.success && data.folder) {
@@ -7065,6 +7115,27 @@ async function createRtbQuickFolder() {
     }
   } catch (e) {
     console.error('[TitleBank] Create folder error:', e);
+  }
+}
+
+async function deleteRtbActiveFolder() {
+  if (!rtbActiveFolderId) return;
+  const folder = rtbFolders.find(f => f.id === rtbActiveFolderId);
+  if (!confirm(`Hapus folder "${folder ? folder.name : 'ini'}" beserta semua judul di dalamnya?`)) return;
+  try {
+    const res = await fetch(`/api/render/title-folders/${encodeURIComponent(rtbActiveFolderId)}`, {
+      method: 'DELETE',
+      headers: rtbHeaders(false)
+    });
+    const data = await res.json();
+    if (data.success) {
+      rtbActiveFolderId = '';
+      await loadRtbFolders();
+      await loadRtbTitles();
+      if (typeof showToast === 'function') showToast('Folder dihapus', 'info');
+    }
+  } catch (e) {
+    console.error('[TitleBank] Delete folder error:', e);
   }
 }
 
@@ -7109,11 +7180,11 @@ function switchRtbTab(tab) {
   const impBtn = document.getElementById('rtbTabImportBtn');
   if (listBtn && impBtn) {
     listBtn.className = isList
-      ? 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-primary text-primary bg-primary/10 transition-colors'
-      : 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-gray-400 hover:text-white transition-colors';
+      ? 'px-3 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-primary text-primary bg-primary/10 text-center whitespace-nowrap transition-colors'
+      : 'px-3 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-gray-400 hover:text-white text-center whitespace-nowrap transition-colors';
     impBtn.className = !isList
-      ? 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-primary text-primary bg-primary/10 transition-colors'
-      : 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-gray-400 hover:text-white transition-colors';
+      ? 'px-3 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-primary text-primary bg-primary/10 text-center whitespace-nowrap transition-colors'
+      : 'px-3 py-2 text-xs font-semibold rounded-t-xl border-b-2 border-transparent text-gray-400 hover:text-white text-center whitespace-nowrap transition-colors';
   }
 }
 
@@ -7191,16 +7262,20 @@ function analyzeRtbImportLines() {
 }
 
 async function submitRtbImport() {
+  if (!rtbActiveFolderId) {
+    alert('Silakan buat atau pilih folder channel terlebih dahulu sebelum mengimport .txt');
+    return;
+  }
   if (!rtbParsedValidTitles || rtbParsedValidTitles.length === 0) return;
   const btn = document.getElementById('rtbImportSubmitBtn');
   if (btn) btn.disabled = true;
   try {
-    const res = await fetch('/api/title-suggestions/import', {
+    const res = await fetch('/api/render/titles/import', {
       method: 'POST',
       headers: rtbHeaders(true),
       body: JSON.stringify({
         titles: rtbParsedValidTitles,
-        folderId: rtbActiveFolderId || null
+        folderId: rtbActiveFolderId
       })
     });
     const data = await res.json();

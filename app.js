@@ -52,6 +52,8 @@ const youtubeAutoSyncScheduler = require('./services/youtubeAutoSyncScheduler');
 const BroadcastTemplate = require('./models/BroadcastTemplate');
 const TitleSuggestion = require('./models/TitleSuggestion');
 const TitleFolder = require('./models/TitleFolder');
+const RenderTitleBank = require('./models/RenderTitleBank');
+RenderTitleBank.initTable().catch(err => console.error('RenderTitleBank initTable error:', err));
 const SystemSettings = require('./models/SystemSettings');
 const YouTubeBroadcastSettings = require('./models/YouTubeBroadcastSettings');
 const scheduleService = require('./services/scheduleService');
@@ -12845,10 +12847,6 @@ app.post('/api/youtube/broadcasts', isAuthenticated, upload.single('thumbnail'),
         createdStream = await Stream.findById(existingStreamRecord.id);
       } else {
         createdStream = await Stream.create(streamData);
-        console.log('[API] Created associated Stream record:', createdStream.id, 'for broadcast:', broadcast.broadcastId, 'schedule_time:', scheduleIso);
-      }
-
-      if (isStartImmediately && createdStream && (req.body.videoId || videoId || createdStream.video_id)) {
         if (typeof streamingService !== 'undefined' && typeof streamingService.startStream === 'function') {
           try {
             const startPromise = streamingService.startStream(createdStream.id, { skipYouTubePreSync: true })
@@ -15936,6 +15934,91 @@ app.delete('/api/title-folders/:id', isAuthenticated, async (req, res) => {
   } catch (error) {
     console.error('Error deleting title folder:', error);
     res.status(500).json({ success: false, error: 'Failed to delete folder' });
+  }
+});
+
+// ============================================
+// Render Jobs Isolated Title Bank (.txt) API
+// ============================================
+app.get('/api/render/title-folders', isAuthenticated, async (req, res) => {
+  try {
+    const folders = await RenderTitleBank.getFolders(req.session.userId);
+    res.json({ success: true, folders });
+  } catch (error) {
+    console.error('Error getting render title folders:', error);
+    res.status(500).json({ success: false, error: 'Gagal memuat folder judul render' });
+  }
+});
+
+app.post('/api/render/title-folders', isAuthenticated, async (req, res) => {
+  try {
+    const { name, channelId } = req.body;
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({ success: false, error: 'Nama folder wajib diisi' });
+    }
+    const folder = await RenderTitleBank.createFolder(req.session.userId, name, channelId || null);
+    res.json({ success: true, folder });
+  } catch (error) {
+    console.error('Error creating render title folder:', error);
+    res.status(400).json({ success: false, error: error.message || 'Gagal membuat folder' });
+  }
+});
+
+app.delete('/api/render/title-folders/:id', isAuthenticated, async (req, res) => {
+  try {
+    const result = await RenderTitleBank.deleteFolder(req.params.id, req.session.userId);
+    res.json({ success: true, deleted: result.deleted });
+  } catch (error) {
+    console.error('Error deleting render title folder:', error);
+    res.status(500).json({ success: false, error: 'Gagal menghapus folder' });
+  }
+});
+
+app.get('/api/render/titles', isAuthenticated, async (req, res) => {
+  try {
+    const folderId = req.query.folderId || null;
+    if (!folderId) {
+      return res.json({ success: true, titles: [] });
+    }
+    const titles = await RenderTitleBank.getTitles(req.session.userId, folderId);
+    res.json({ success: true, titles });
+  } catch (error) {
+    console.error('Error getting render titles:', error);
+    res.status(500).json({ success: false, error: 'Gagal memuat daftar judul' });
+  }
+});
+
+app.post('/api/render/titles/import', isAuthenticated, async (req, res) => {
+  try {
+    const { folderId, titles } = req.body;
+    if (!folderId) {
+      return res.status(400).json({ success: false, error: 'Pilih atau buat folder channel terlebih dahulu' });
+    }
+    if (!Array.isArray(titles) || titles.length === 0) {
+      return res.status(400).json({ success: false, error: 'Daftar judul kosong' });
+    }
+    if (titles.length > 2000) {
+      return res.status(400).json({ success: false, error: 'Maksimal 2000 judul per import' });
+    }
+    const folder = await RenderTitleBank.findFolderById(folderId, req.session.userId);
+    if (!folder) {
+      return res.status(404).json({ success: false, error: 'Folder tidak ditemukan' });
+    }
+    const summary = await RenderTitleBank.bulkImport(req.session.userId, folderId, titles);
+    res.json({ success: true, ...summary });
+  } catch (error) {
+    console.error('Error importing render titles:', error);
+    res.status(500).json({ success: false, error: 'Gagal mengimport judul' });
+  }
+});
+
+app.delete('/api/render/titles/:id', isAuthenticated, async (req, res) => {
+  try {
+    const result = await RenderTitleBank.deleteTitle(req.params.id, req.session.userId);
+    res.json({ success: true, deleted: result.deleted });
+  } catch (error) {
+    console.error('Error deleting render title:', error);
+    res.status(500).json({ success: false, error: 'Gagal menghapus judul' });
   }
 });
 
