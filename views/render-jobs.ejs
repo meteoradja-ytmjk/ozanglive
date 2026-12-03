@@ -765,17 +765,32 @@ button[onclick*="deleteJob"] {
       <div class="step-content">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div>
-            <label class="text-xs font-semibold text-gray-300 block mb-1.5">
-              <i class="ti ti-text-size text-xs mr-1 text-primary"></i>Video Title
-            </label>
-            <input type="text" id="title" value="1" placeholder="Enter video title" class="w-full bg-dark-900 text-white px-3.5 py-2.5 border border-gray-700 rounded-xl text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-medium">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label class="text-xs font-semibold text-gray-300 flex items-center gap-1">
+                <i class="ti ti-text-size text-xs text-primary"></i>Video Title
+              </label>
+              <div class="flex items-center gap-1.5">
+                <span id="renderTitleCharCounter" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-dark-900 text-gray-400 border border-gray-700/70">1 / 100</span>
+                <button type="button" onclick="autoFillNextRenderTitle()" class="px-2 py-0.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition-all active:scale-95" title="Isi otomatis judul berikutnya dari folder channel">
+                  <i class="ti ti-bolt text-xs"></i> Auto-Fill
+                </button>
+                <button type="button" onclick="openRenderTitleBankModal()" class="px-2 py-0.5 bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 rounded-lg text-[11px] font-semibold transition-all active:scale-95" title="Kelola & Import judul .txt per channel">
+                  <i class="ti ti-file-text text-xs"></i> Bank Judul (.txt)
+                </button>
+              </div>
+            </div>
+            <input type="text" id="title" value="1" placeholder="Enter video title" oninput="updateRenderTitleCharCounter()" class="w-full bg-dark-900 text-white px-3.5 py-2.5 border border-gray-700 rounded-xl text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-medium">
+            <div id="renderTitleBankBadge" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/25 text-[11px] text-primary">
+              <span><i class="ti ti-link mr-1"></i>Dari Bank Judul — otomatis dihapus saat render dibuat</span>
+              <button type="button" onclick="clearSelectedRenderTitleBank()" class="text-gray-400 hover:text-white underline">Batal</button>
+            </div>
           </div>
           
           <div>
             <label class="text-xs font-semibold text-gray-300 block mb-1.5">
               <i class="ti ti-brand-youtube text-xs mr-1 text-red-400"></i>Target Channel (Optional)
             </label>
-            <select id="targetAccountId" class="w-full bg-dark-900 text-white px-3.5 py-2.5 border border-gray-700 rounded-xl text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-medium">
+            <select id="targetAccountId" onchange="onRenderTargetChannelChange(this.value)" class="w-full bg-dark-900 text-white px-3.5 py-2.5 border border-gray-700 rounded-xl text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-medium">
               <option value="">-- Select Channel --</option>
             </select>
           </div>
@@ -3360,6 +3375,7 @@ if (el.createBtn) {
       if (typeof showToast === 'function') {
         showToast('✓ Render berhasil dimulai!', 'success');
       }
+      await consumeUsedRenderTitleBankItem();
 
       loadJobs();
       startSmartRefresh(); // Start auto-refresh for new job
@@ -3587,6 +3603,7 @@ async function confirmSchedule() {
     if (typeof showToast === 'function') {
       showToast(`✓ Render scheduled for ${scheduledTime.toLocaleString('id-ID')}`);
     }
+    await consumeUsedRenderTitleBankItem();
     closeScheduleModal();
     loadJobs();
     switchRenderTab('jobs');
@@ -6668,4 +6685,561 @@ document.getElementById('enableDualAudio')?.addEventListener('change', (e) => {
 
 // Audio settings removed - using stream copy for maximum speed
 
+</script>
+
+<!-- Modern .txt Title Bank & Importer Modal -->
+<div id="renderTitleBankModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3 md:p-6">
+  <div class="bg-dark-800 border border-gray-700/80 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+    <!-- Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-700/70 bg-dark-900/60">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
+          <i class="ti ti-file-text text-lg"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">Bank Judul & Importer .txt</h3>
+          <p class="text-xs text-gray-400">Klik judul untuk auto-fill • Otomatis terhapus setelah render dibuat</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeRenderTitleBankModal()" class="w-8 h-8 rounded-lg bg-dark-700 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center transition-colors">
+        <i class="ti ti-x text-base"></i>
+      </button>
+    </div>
+
+    <!-- Folder Selector & Export Bar -->
+    <div class="px-5 py-3 bg-dark-900/30 border-b border-gray-700/60 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+        <span class="text-xs font-semibold text-gray-400 whitespace-nowrap"><i class="ti ti-folder text-primary mr-1"></i>Folder / Channel:</span>
+        <select id="rtbFolderSelect" onchange="onRtbFolderChange(this.value)" class="flex-1 bg-dark-900 text-white px-3 py-1.5 border border-gray-700 rounded-lg text-xs focus:outline-none focus:border-primary">
+          <option value="">🌐 Semua Judul</option>
+        </select>
+        <button type="button" onclick="createRtbQuickFolder()" class="px-2.5 py-1.5 bg-dark-700 hover:bg-primary/20 text-gray-200 hover:text-primary border border-gray-600/70 rounded-lg text-xs font-medium whitespace-nowrap transition-colors" title="Buat folder baru untuk channel ini">
+          + Folder
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="exportRtbTitlesTxt()" class="px-3 py-1.5 bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 border border-blue-500/30 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors">
+          <i class="ti ti-download text-sm"></i> Export .txt
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="px-5 pt-3 flex items-center gap-2 border-b border-gray-700/60 bg-dark-800">
+      <button type="button" id="rtbTabListBtn" onclick="switchRtbTab('list')" class="px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-primary text-primary bg-primary/10 transition-colors">
+        📋 Daftar Judul (<span id="rtbTitleCount">0</span>)
+      </button>
+      <button type="button" id="rtbTabImportBtn" onclick="switchRtbTab('import')" class="px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-gray-400 hover:text-white transition-colors">
+        📄 Import .txt / Paste Massal
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-y-auto p-5">
+      <!-- Tab 1: Title List -->
+      <div id="rtbTabList" class="space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm"></i>
+            <input type="text" id="rtbSearchInput" oninput="renderRtbTitleList()" placeholder="Cari judul di folder ini..." class="w-full bg-dark-900 text-white pl-9 pr-3 py-2 border border-gray-700 rounded-xl text-xs focus:outline-none focus:border-primary">
+          </div>
+          <button type="button" onclick="autoFillNextRenderTitle(true)" class="px-3 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-semibold whitespace-nowrap">
+            ⚡ Pakai Judul #1
+          </button>
+        </div>
+
+        <div id="rtbTitleListContainer" class="space-y-1.5 max-h-[46vh] overflow-y-auto pr-1">
+          <div class="text-center py-8 text-gray-500 text-xs">Memuat daftar judul...</div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Modern .txt Importer -->
+      <div id="rtbTabImport" class="hidden space-y-4">
+        <div id="rtbDropZone" class="border-2 border-dashed border-gray-600 hover:border-primary/70 rounded-2xl p-5 text-center bg-dark-900/50 transition-all cursor-pointer" onclick="document.getElementById('rtbFileInput').click()">
+          <input type="file" id="rtbFileInput" accept=".txt,text/plain" multiple class="hidden" onchange="handleRtbFileSelect(this.files)">
+          <div class="w-11 h-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center mx-auto mb-2">
+            <i class="ti ti-cloud-upload text-2xl"></i>
+          </div>
+          <p class="text-sm font-semibold text-white">Tarik &amp; lepas file <span class="text-primary">.txt</span> di sini, atau klik untuk memilih</p>
+          <p class="text-xs text-gray-400 mt-1">1 baris = 1 judul • Bisa pilih banyak file .txt sekaligus</p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-gray-300">Atau Paste Daftar Judul (1 baris = 1 judul)</label>
+            <button type="button" onclick="clearRtbImportInput()" class="text-[11px] text-gray-400 hover:text-white">Bersihkan</button>
+          </div>
+          <textarea id="rtbPasteInput" rows="5" oninput="analyzeRtbImportLines()" placeholder="Tempel daftar judul di sini...&#10;Judul Video Pertama&#10;Judul Video Kedua" class="w-full bg-dark-900 text-white px-3.5 py-2.5 border border-gray-700 rounded-xl text-xs focus:outline-none focus:border-primary font-mono"></textarea>
+        </div>
+
+        <!-- Smart Preview Stats -->
+        <div id="rtbImportPreviewBox" class="hidden bg-dark-900/70 border border-gray-700/80 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-semibold">✅ <span id="rtbValidCount">0</span> Valid</span>
+              <span class="px-2 py-0.5 rounded bg-gray-700/70 text-gray-300">⚠ <span id="rtbDupCount">0</span> Duplikat dilewati</span>
+              <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">🔴 <span id="rtbLongCount">0</span> &gt; 100 karakter</span>
+            </div>
+            <label class="flex items-center gap-1.5 text-[11px] text-gray-300 cursor-pointer">
+              <input type="checkbox" id="rtbAutoTrim100" onchange="analyzeRtbImportLines()" class="rounded border-gray-600 bg-dark-800 text-primary">
+              <span>Potong otomatis &gt; 100 karakter</span>
+            </label>
+          </div>
+          <div id="rtbImportPreviewList" class="max-h-36 overflow-y-auto space-y-1 text-xs"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="switchRtbTab('list')" class="px-4 py-2 bg-dark-700 hover:bg-gray-700 text-gray-300 rounded-xl text-xs font-semibold">Batal</button>
+          <button type="button" id="rtbImportSubmitBtn" onclick="submitRtbImport()" disabled class="px-4 py-2 bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl text-xs font-semibold flex items-center gap-1.5">
+            <i class="ti ti-device-floppy text-sm"></i>
+            <span>Import <span id="rtbImportBtnCount">0</span> Judul ke Bank</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================
+// MODERN .TXT TITLE BANK & AUTO-DELETE ON USE
+// ============================================
+const RTB_CSRF_TOKEN = '<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>';
+const RTB_CHANNEL_MAP_KEY = 'renderTitleChannelFolderMap';
+
+let rtbFolders = [];
+let rtbTitles = [];
+let rtbActiveFolderId = '';
+let rtbParsedValidTitles = [];
+window.selectedRenderTitleBankId = null;
+
+function rtbHeaders(json = true) {
+  const h = {};
+  if (json) h['Content-Type'] = 'application/json';
+  if (RTB_CSRF_TOKEN) h['X-CSRF-Token'] = RTB_CSRF_TOKEN;
+  return h;
+}
+
+function escapeRtbHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getRtbChannelMap() {
+  try {
+    return JSON.parse(localStorage.getItem(RTB_CHANNEL_MAP_KEY) || '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveRtbChannelMap(channelId, folderId) {
+  if (!channelId) return;
+  const map = getRtbChannelMap();
+  if (folderId) map[channelId] = folderId;
+  else delete map[channelId];
+  localStorage.setItem(RTB_CHANNEL_MAP_KEY, JSON.stringify(map));
+}
+
+function updateRenderTitleCharCounter() {
+  const input = document.getElementById('title');
+  const counter = document.getElementById('renderTitleCharCounter');
+  if (!input || !counter) return;
+  const len = (input.value || '').length;
+  counter.textContent = `${len} / 100`;
+  if (len > 100) {
+    counter.className = 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 font-semibold';
+  } else if (len >= 85) {
+    counter.className = 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30';
+  } else {
+    counter.className = 'text-[11px] font-mono px-1.5 py-0.5 rounded bg-dark-900 text-gray-400 border border-gray-700/70';
+  }
+}
+
+function setSelectedRenderTitleBank(id) {
+  window.selectedRenderTitleBankId = id || null;
+  const badge = document.getElementById('renderTitleBankBadge');
+  if (badge) {
+    if (id) badge.classList.remove('hidden');
+    else badge.classList.add('hidden');
+  }
+}
+
+function clearSelectedRenderTitleBank() {
+  setSelectedRenderTitleBank(null);
+}
+
+async function loadRtbFolders() {
+  try {
+    const res = await fetch('/api/title-folders', { headers: rtbHeaders(false) });
+    const data = await res.json();
+    if (data.success) {
+      rtbFolders = data.folders || [];
+      renderRtbFolderDropdown();
+    }
+  } catch (e) {
+    console.error('[TitleBank] Failed to load folders:', e);
+  }
+}
+
+function renderRtbFolderDropdown() {
+  const sel = document.getElementById('rtbFolderSelect');
+  if (!sel) return;
+  const opts = ['<option value="">🌐 Semua Judul</option>'];
+  rtbFolders.forEach(f => {
+    opts.push(`<option value="${escapeRtbHtml(f.id)}">📁 ${escapeRtbHtml(f.name)} (${f.title_count || 0})</option>`);
+  });
+  sel.innerHTML = opts.join('');
+  sel.value = rtbActiveFolderId || '';
+}
+
+async function loadRtbTitles() {
+  const container = document.getElementById('rtbTitleListContainer');
+  try {
+    let url = '/api/title-suggestions';
+    if (rtbActiveFolderId) {
+      url += `?folderId=${encodeURIComponent(rtbActiveFolderId)}`;
+    }
+    const res = await fetch(url, { headers: rtbHeaders(false) });
+    const data = await res.json();
+    if (data.success) {
+      rtbTitles = data.titles || [];
+      const countEl = document.getElementById('rtbTitleCount');
+      if (countEl) countEl.textContent = rtbTitles.length;
+      renderRtbTitleList();
+    }
+  } catch (e) {
+    console.error('[TitleBank] Failed to load titles:', e);
+    if (container) container.innerHTML = '<div class="text-center py-6 text-red-400 text-xs">Gagal memuat judul</div>';
+  }
+}
+
+function renderRtbTitleList() {
+  const container = document.getElementById('rtbTitleListContainer');
+  if (!container) return;
+  const query = (document.getElementById('rtbSearchInput')?.value || '').trim().toLowerCase();
+  const filtered = query ? rtbTitles.filter(t => (t.title || '').toLowerCase().includes(query)) : rtbTitles;
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-8 bg-dark-900/40 rounded-xl border border-gray-700/50">
+        <p class="text-xs text-gray-400">${rtbTitles.length === 0 ? 'Belum ada judul di folder ini.' : 'Tidak ada judul yang cocok.'}</p>
+        ${rtbTitles.length === 0 ? '<button type="button" onclick="switchRtbTab(\'import\')" class="mt-2 px-3 py-1.5 bg-primary/20 text-primary rounded-lg text-xs font-semibold">+ Import dari .txt</button>' : ''}
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map((item, idx) => {
+    const len = (item.title || '').length;
+    const isLong = len > 100;
+    return `
+      <div class="group flex items-center gap-2.5 px-3 py-2 rounded-xl bg-dark-900/60 hover:bg-primary/10 border border-gray-700/60 hover:border-primary/40 transition-all cursor-pointer" onclick="applyRtbTitleToForm('${escapeRtbHtml(item.id)}')">
+        <span class="text-[11px] font-mono text-gray-500 w-6 text-center">#${idx + 1}</span>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-medium text-gray-100 group-hover:text-white truncate" title="${escapeRtbHtml(item.title)}">${escapeRtbHtml(item.title)}</div>
+        </div>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${isLong ? 'bg-amber-500/20 text-amber-400' : 'bg-dark-800 text-gray-400'}">${len} chr</span>
+        <button type="button" onclick="event.stopPropagation(); deleteRtbTitleItem('${escapeRtbHtml(item.id)}')" class="px-1.5 py-0.5 text-xs text-gray-500 hover:text-red-400 hover:bg-red-500/15 rounded transition-colors" title="Hapus judul">✕</button>
+      </div>`;
+  }).join('');
+}
+
+function applyRtbTitleToForm(id) {
+  const item = rtbTitles.find(t => String(t.id) === String(id));
+  if (!item) return;
+  const input = document.getElementById('title');
+  if (input) {
+    input.value = item.title;
+    updateRenderTitleCharCounter();
+  }
+  setSelectedRenderTitleBank(item.id);
+  closeRenderTitleBankModal();
+  if (typeof showToast === 'function') {
+    showToast('✓ Judul diisi! Akan otomatis dihapus setelah render dibuat', 'success');
+  }
+}
+
+async function autoFillNextRenderTitle(fromModal = false) {
+  if (rtbFolders.length === 0) await loadRtbFolders();
+  await loadRtbTitles();
+  if (!rtbTitles || rtbTitles.length === 0) {
+    if (typeof showToast === 'function') showToast('Bank judul kosong untuk folder/channel ini. Silakan import .txt dulu.', 'error');
+    if (!fromModal) openRenderTitleBankModal('import');
+    return;
+  }
+  applyRtbTitleToForm(rtbTitles[0].id);
+}
+
+async function deleteRtbTitleItem(id) {
+  try {
+    const res = await fetch(`/api/title-suggestions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: rtbHeaders(false)
+    });
+    const data = await res.json();
+    if (data.success) {
+      rtbTitles = rtbTitles.filter(t => String(t.id) !== String(id));
+      if (String(window.selectedRenderTitleBankId) === String(id)) {
+        clearSelectedRenderTitleBank();
+      }
+      document.getElementById('rtbTitleCount').textContent = rtbTitles.length;
+      renderRtbTitleList();
+      loadRtbFolders();
+    }
+  } catch (e) {
+    console.error('[TitleBank] Delete error:', e);
+  }
+}
+
+async function consumeUsedRenderTitleBankItem() {
+  const id = window.selectedRenderTitleBankId;
+  if (!id) return;
+  try {
+    await fetch(`/api/title-suggestions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: rtbHeaders(false)
+    });
+    rtbTitles = rtbTitles.filter(t => String(t.id) !== String(id));
+    clearSelectedRenderTitleBank();
+    loadRtbFolders();
+    if (typeof showToast === 'function') {
+      showToast('🗑 Judul terpakai & otomatis dihapus dari Bank Judul', 'info');
+    }
+  } catch (e) {
+    console.warn('[TitleBank] Failed to auto-delete used title:', e);
+  }
+}
+
+async function onRenderTargetChannelChange(channelId) {
+  if (rtbFolders.length === 0) await loadRtbFolders();
+  const map = getRtbChannelMap();
+  if (channelId && map[channelId]) {
+    rtbActiveFolderId = map[channelId];
+  } else if (channelId) {
+    const sel = document.getElementById('targetAccountId');
+    const chName = (sel?.options[sel.selectedIndex]?.text || '').trim().toLowerCase();
+    const matched = rtbFolders.find(f => (f.name || '').trim().toLowerCase() === chName);
+    rtbActiveFolderId = matched ? matched.id : '';
+  } else {
+    rtbActiveFolderId = '';
+  }
+  renderRtbFolderDropdown();
+  await loadRtbTitles();
+}
+
+async function onRtbFolderChange(folderId) {
+  rtbActiveFolderId = folderId || '';
+  const channelId = document.getElementById('targetAccountId')?.value || '';
+  if (channelId) {
+    saveRtbChannelMap(channelId, rtbActiveFolderId);
+  }
+  await loadRtbTitles();
+  analyzeRtbImportLines();
+}
+
+async function createRtbQuickFolder() {
+  const sel = document.getElementById('targetAccountId');
+  const defaultName = (sel && sel.value && sel.options[sel.selectedIndex]) ? sel.options[sel.selectedIndex].text.trim() : '';
+  const name = prompt('Nama folder judul baru:', defaultName);
+  if (!name || !name.trim()) return;
+  try {
+    const res = await fetch('/api/title-folders', {
+      method: 'POST',
+      headers: rtbHeaders(true),
+      body: JSON.stringify({ name: name.trim(), color: '#8B5CF6' })
+    });
+    const data = await res.json();
+    if (data.success && data.folder) {
+      rtbActiveFolderId = data.folder.id;
+      const channelId = sel?.value || '';
+      if (channelId) saveRtbChannelMap(channelId, rtbActiveFolderId);
+      await loadRtbFolders();
+      await loadRtbTitles();
+      if (typeof showToast === 'function') showToast(`✓ Folder "${name.trim()}" dibuat`, 'success');
+    } else {
+      alert(data.error || 'Gagal membuat folder');
+    }
+  } catch (e) {
+    console.error('[TitleBank] Create folder error:', e);
+  }
+}
+
+function exportRtbTitlesTxt() {
+  if (!rtbTitles || rtbTitles.length === 0) {
+    if (typeof showToast === 'function') showToast('Tidak ada judul untuk di-export', 'error');
+    return;
+  }
+  const folder = rtbFolders.find(f => f.id === rtbActiveFolderId);
+  const safeName = (folder ? folder.name : 'semua-judul').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const content = rtbTitles.map(t => t.title).join('\n');
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${safeName}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function openRenderTitleBankModal(defaultTab = 'list') {
+  const modal = document.getElementById('renderTitleBankModal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  await loadRtbFolders();
+  await loadRtbTitles();
+  switchRtbTab(defaultTab);
+}
+
+function closeRenderTitleBankModal() {
+  const modal = document.getElementById('renderTitleBankModal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function switchRtbTab(tab) {
+  const isList = tab === 'list';
+  document.getElementById('rtbTabList')?.classList.toggle('hidden', !isList);
+  document.getElementById('rtbTabImport')?.classList.toggle('hidden', isList);
+  const listBtn = document.getElementById('rtbTabListBtn');
+  const impBtn = document.getElementById('rtbTabImportBtn');
+  if (listBtn && impBtn) {
+    listBtn.className = isList
+      ? 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-primary text-primary bg-primary/10 transition-colors'
+      : 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-gray-400 hover:text-white transition-colors';
+    impBtn.className = !isList
+      ? 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-primary text-primary bg-primary/10 transition-colors'
+      : 'px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-gray-400 hover:text-white transition-colors';
+  }
+}
+
+async function handleRtbFileSelect(files) {
+  if (!files || files.length === 0) return;
+  const chunks = [];
+  for (const file of files) {
+    const text = await file.text();
+    chunks.push(text);
+  }
+  const textarea = document.getElementById('rtbPasteInput');
+  if (textarea) {
+    const existing = textarea.value.trim();
+    textarea.value = (existing ? existing + '\n' : '') + chunks.join('\n');
+    analyzeRtbImportLines();
+  }
+}
+
+function clearRtbImportInput() {
+  const textarea = document.getElementById('rtbPasteInput');
+  const fileInput = document.getElementById('rtbFileInput');
+  if (textarea) textarea.value = '';
+  if (fileInput) fileInput.value = '';
+  analyzeRtbImportLines();
+}
+
+function analyzeRtbImportLines() {
+  const raw = document.getElementById('rtbPasteInput')?.value || '';
+  const autoTrim100 = document.getElementById('rtbAutoTrim100')?.checked || false;
+  const previewBox = document.getElementById('rtbImportPreviewBox');
+  const previewList = document.getElementById('rtbImportPreviewList');
+  const submitBtn = document.getElementById('rtbImportSubmitBtn');
+
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length === 0) {
+    rtbParsedValidTitles = [];
+    previewBox?.classList.add('hidden');
+    if (submitBtn) submitBtn.disabled = true;
+    document.getElementById('rtbImportBtnCount').textContent = '0';
+    return;
+  }
+
+  const existingSet = new Set(rtbTitles.map(t => (t.title || '').trim().toLowerCase()));
+  const seenBatch = new Set();
+  const valid = [];
+  let dupCount = 0;
+  let longCount = 0;
+  const previewRows = [];
+
+  for (const line of lines) {
+    const finalLine = (autoTrim100 && line.length > 100) ? line.slice(0, 100).trim() : line;
+    const key = finalLine.toLowerCase();
+    if (existingSet.has(key) || seenBatch.has(key)) {
+      dupCount++;
+      continue;
+    }
+    seenBatch.add(key);
+    if (finalLine.length > 100) longCount++;
+    valid.push(finalLine);
+    if (previewRows.length < 30) {
+      previewRows.push(`<div class="flex items-center justify-between gap-2 px-2 py-1 rounded bg-dark-800/80"><span class="truncate text-gray-200">${escapeRtbHtml(finalLine)}</span><span class="font-mono text-[10px] ${finalLine.length > 100 ? 'text-amber-400' : 'text-gray-500'}">${finalLine.length}</span></div>`);
+    }
+  }
+
+  rtbParsedValidTitles = valid;
+  previewBox?.classList.remove('hidden');
+  document.getElementById('rtbValidCount').textContent = valid.length;
+  document.getElementById('rtbDupCount').textContent = dupCount;
+  document.getElementById('rtbLongCount').textContent = longCount;
+  document.getElementById('rtbImportBtnCount').textContent = valid.length;
+  if (previewList) {
+    previewList.innerHTML = previewRows.join('') + (valid.length > 30 ? `<div class="text-center text-[11px] text-gray-500 py-1">...dan ${valid.length - 30} judul lainnya</div>` : '');
+  }
+  if (submitBtn) submitBtn.disabled = valid.length === 0;
+}
+
+async function submitRtbImport() {
+  if (!rtbParsedValidTitles || rtbParsedValidTitles.length === 0) return;
+  const btn = document.getElementById('rtbImportSubmitBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/title-suggestions/import', {
+      method: 'POST',
+      headers: rtbHeaders(true),
+      body: JSON.stringify({
+        titles: rtbParsedValidTitles,
+        folderId: rtbActiveFolderId || null
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (typeof showToast === 'function') {
+        showToast(`✓ ${data.inserted ?? rtbParsedValidTitles.length} judul berhasil diimport!`, 'success');
+      }
+      clearRtbImportInput();
+      await loadRtbFolders();
+      await loadRtbTitles();
+      switchRtbTab('list');
+    } else {
+      alert(data.error || 'Gagal mengimport judul');
+    }
+  } catch (e) {
+    console.error('[TitleBank] Import error:', e);
+    alert('Terjadi kesalahan saat mengimport judul');
+  } finally {
+    if (btn) btn.disabled = rtbParsedValidTitles.length === 0;
+  }
+}
+
+// Drag & Drop support + initial counter sync
+(function initRenderTitleBank() {
+  updateRenderTitleCharCounter();
+  const dz = document.getElementById('rtbDropZone');
+  if (dz) {
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+      e.preventDefault();
+      dz.classList.add('border-primary', 'bg-primary/10');
+    }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {
+      e.preventDefault();
+      dz.classList.remove('border-primary', 'bg-primary/10');
+    }));
+    dz.addEventListener('drop', e => {
+      const files = e.dataTransfer?.files;
+      if (files && files.length > 0) handleRtbFileSelect(files);
+    });
+  }
+})();
 </script>
