@@ -100,6 +100,28 @@ class RenderTitleBank {
     });
   }
 
+  static renameFolder(id, userId, newName) {
+    const cleanName = String(newName || '').trim();
+    if (!cleanName) {
+      return Promise.reject(new Error('Nama folder wajib diisi'));
+    }
+    return new Promise((resolve, reject) => {
+      db.run(
+        `UPDATE render_title_folders SET name = ? WHERE id = ? AND user_id = ?`,
+        [cleanName, id, userId],
+        function(err) {
+          if (err) {
+            if (err.message.includes('UNIQUE constraint failed')) {
+              return reject(new Error('Nama folder sudah ada'));
+            }
+            return reject(err);
+          }
+          resolve({ success: true, updated: this.changes > 0, name: cleanName });
+        }
+      );
+    });
+  }
+
   static deleteFolder(id, userId) {
     return new Promise((resolve, reject) => {
       db.serialize(() => {

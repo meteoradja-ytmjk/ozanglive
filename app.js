@@ -15964,6 +15964,23 @@ app.post('/api/render/title-folders', isAuthenticated, async (req, res) => {
   }
 });
 
+app.put('/api/render/title-folders/:id', isAuthenticated, async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({ success: false, error: 'Nama folder wajib diisi' });
+    }
+    const result = await RenderTitleBank.renameFolder(req.params.id, req.session.userId, name);
+    if (!result.updated) {
+      return res.status(404).json({ success: false, error: 'Folder tidak ditemukan' });
+    }
+    res.json({ success: true, name: result.name });
+  } catch (error) {
+    console.error('Error renaming render title folder:', error);
+    res.status(400).json({ success: false, error: error.message || 'Gagal mengganti nama folder' });
+  }
+});
+
 app.delete('/api/render/title-folders/:id', isAuthenticated, async (req, res) => {
   try {
     const result = await RenderTitleBank.deleteFolder(req.params.id, req.session.userId);
