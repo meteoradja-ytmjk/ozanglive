@@ -390,7 +390,7 @@
       </div>
     </div>
 
-    <div class="stream-toolbar hidden md:flex items-center justify-between gap-6 mb-6">
+    <div class="stream-toolbar hidden md:flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 lg:gap-6 mb-6">
       <!-- Left: Title + Clock stacked, width matches clock line -->
       <div class="flex flex-col justify-center shrink-0 min-w-0">
         <h2 class="text-2xl sm:text-3xl font-bold leading-tight tracking-tight whitespace-nowrap text-white flex items-center gap-2.5">
@@ -410,9 +410,9 @@
         </div>
       </div>
       <!-- Right: Control Room Tools & Filter (Pure Monitoring & Operations) -->
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex flex-wrap items-center justify-end gap-2 max-w-full min-w-0">
         <!-- All Streams Filter -->
-        <div class="relative w-44">
+        <div class="relative w-36 lg:w-44 min-w-0">
           <select id="streamFilter" onchange="applyStreamFilter(this.value)"
             class="w-full bg-dark-800/90 hover:bg-dark-750 border border-gray-700/60 hover:border-primary/50 text-white pl-9 pr-8 py-2 rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 appearance-none cursor-pointer text-xs sm:text-sm h-10 transition-all shadow-sm">
             <option value="all">All Streams</option>
