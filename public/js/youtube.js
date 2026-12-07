@@ -9421,6 +9421,7 @@ function openRecreateFromTemplateModal(template) {
         description: bDesc,
         privacyStatus: bPrivacy,
         titleFolderId: bTitleFolderId,
+        selectedGapMinutes: b.selectedGapMinutes !== undefined ? (parseInt(b.selectedGapMinutes, 10) || 0) : 15,
         useTitleRotation: true,
         customTitle: false,
         times: [
@@ -10448,13 +10449,9 @@ function getSlotDurationMinutes(groupIndex, timeIndex) {
 }
 window.getSlotDurationMinutes = getSlotDurationMinutes;
 
-// Automatically adjust all subsequent slot times in a group based on each prior slot's duration + gap
+// Automatically adjust all subsequent slot times in a group AND subsequent streamkey groups based on duration + gap
 function autoAdjustSubsequentSlotsFrom(groupIndex, fromIndex = 0) {
   if (!window.recreateBroadcastGroups || !window.recreateBroadcastGroups[groupIndex]) return;
-  const group = window.recreateBroadcastGroups[groupIndex];
-  if (!Array.isArray(group.times) || group.times.length <= 1) return;
-
-  const gapMins = group.selectedGapMinutes !== undefined ? parseInt(group.selectedGapMinutes, 10) : 15;
 
   const patternInput = document.getElementById('recreateRecurringPatternInput');
   const patternVal = patternInput ? patternInput.value : 'none';
@@ -10466,37 +10463,57 @@ function autoAdjustSubsequentSlotsFrom(groupIndex, fromIndex = 0) {
     if (checkedDays.length > 0) selectedWeeklyDays = checkedDays;
   }
 
-  const startIndex = Math.max(0, fromIndex);
-
-  for (let k = startIndex + 1; k < group.times.length; k++) {
-    const priorSlot = group.times[k - 1];
-    const priorDurMins = getSlotDurationMinutes(groupIndex, k - 1);
-
-    let priorStartMs = 0;
-    if (priorSlot.scheduleTime) {
-      const p = new Date(priorSlot.scheduleTime);
-      if (!isNaN(p.getTime())) priorStartMs = p.getTime();
+  const resolveSlotStartMs = (slot) => {
+    if (!slot) return Date.now() + 15 * 60 * 1000;
+    if (slot.scheduleTime) {
+      const p = new Date(slot.scheduleTime);
+      if (!isNaN(p.getTime())) return p.getTime();
     }
-    if (!priorStartMs && priorSlot.timeOnly) {
-      const sched = calculateUpcomingDateTimeForSlot(priorSlot.timeOnly, patternVal, selectedWeeklyDays);
+    if (slot.timeOnly) {
+      const sched = calculateUpcomingDateTimeForSlot(slot.timeOnly, patternVal, selectedWeeklyDays);
       const p = new Date(sched);
-      if (!isNaN(p.getTime())) priorStartMs = p.getTime();
+      if (!isNaN(p.getTime())) return p.getTime();
     }
-    if (!priorStartMs) {
-      priorStartMs = Date.now() + 15 * 60 * 1000;
-    }
+    return Date.now() + 15 * 60 * 1000;
+  };
 
-    const nextStartMs = priorStartMs + (priorDurMins + gapMins) * 60 * 1000;
-    const nextDate = new Date(nextStartMs);
+  const applySlotStartMs = (slot, startMs) => {
+    const nextDate = new Date(startMs);
     const dtStr = formatLocalDateTime(nextDate);
     const timeOnlyStr = dtStr.includes('T') ? dtStr.split('T')[1].slice(0, 5) : '13:00';
+    slot.timeOnly = timeOnlyStr;
+    slot.scheduleTime = isRecurring
+      ? calculateUpcomingDateTimeForSlot(timeOnlyStr, patternVal, selectedWeeklyDays)
+      : dtStr;
+  };
 
-    if (isRecurring) {
-      group.times[k].timeOnly = timeOnlyStr;
-      group.times[k].scheduleTime = calculateUpcomingDateTimeForSlot(timeOnlyStr, patternVal, selectedWeeklyDays);
-    } else {
-      group.times[k].scheduleTime = dtStr;
-      group.times[k].timeOnly = timeOnlyStr;
+  for (let g = groupIndex; g < window.recreateBroadcastGroups.length; g++) {
+    const grp = window.recreateBroadcastGroups[g];
+    if (!Array.isArray(grp.times) || grp.times.length === 0) continue;
+
+    const gapMins = grp.selectedGapMinutes !== undefined ? parseInt(grp.selectedGapMinutes, 10) : 15;
+
+    // If this is a subsequent group (different streamkey / broadcast), anchor its slot #0 to the end of the previous group + gap
+    if (g > groupIndex) {
+      const prevGrp = window.recreateBroadcastGroups[g - 1];
+      if (prevGrp && Array.isArray(prevGrp.times) && prevGrp.times.length > 0) {
+        const prevLastIdx = prevGrp.times.length - 1;
+        const prevLastSlot = prevGrp.times[prevLastIdx];
+        const prevLastDurMins = getSlotDurationMinutes(g - 1, prevLastIdx);
+        const prevGapMins = prevGrp.selectedGapMinutes !== undefined ? parseInt(prevGrp.selectedGapMinutes, 10) : 15;
+        const prevLastStartMs = resolveSlotStartMs(prevLastSlot);
+        const nextGroupStartMs = prevLastStartMs + (prevLastDurMins + prevGapMins) * 60 * 1000;
+        applySlotStartMs(grp.times[0], nextGroupStartMs);
+      }
+    }
+
+    const startIdx = (g === groupIndex) ? Math.max(0, fromIndex) : 0;
+    for (let k = startIdx + 1; k < grp.times.length; k++) {
+      const priorSlot = grp.times[k - 1];
+      const priorDurMins = getSlotDurationMinutes(g, k - 1);
+      const priorStartMs = resolveSlotStartMs(priorSlot);
+      const nextStartMs = priorStartMs + (priorDurMins + gapMins) * 60 * 1000;
+      applySlotStartMs(grp.times[k], nextStartMs);
     }
   }
 }
@@ -10531,17 +10548,18 @@ function updateGroupSlotDuration(groupIndex, timeIndex, newHours, newMinutes) {
   t.durationMinutes = curM;
   t.streamDurationMinutes = newTotalM;
 
-  if (group.times.length === 1) {
+  if (timeIndex === 0 || group.times.length === 1) {
     group.durationHours = curH;
     group.durationMinutes = curM;
     group.streamDurationMinutes = newTotalM;
   }
 
-  // Auto adjust all subsequent slots from this slot forward
+  // Auto adjust all subsequent slots (both in this group and subsequent streamkey groups)
   autoAdjustSubsequentSlotsFrom(groupIndex, timeIndex);
 
   syncRecreateSlotsFromGroups();
   renderRecreateSlotList();
+  scheduleAutoSaveRecreateTemplate();
 
   const durLabel = curH > 0 ? (curM > 0 ? `${curH}j ${curM}m` : `${curH} jam`) : `${curM} mnt`;
   showToast(`Durasi Jam #${timeIndex + 1} diatur ke ${durLabel}. Jam tayang setelahnya otomatis disesuaikan!`, 'success');
@@ -10551,14 +10569,13 @@ window.updateGroupSlotDuration = updateGroupSlotDuration;
 // Update selected gap minutes for group
 function updateGroupGapMinutes(groupIndex, gapValue) {
   if (window.recreateBroadcastGroups && window.recreateBroadcastGroups[groupIndex]) {
-    const gap = parseInt(gapValue, 10) || 15;
+    const parsedGap = parseInt(gapValue, 10);
+    const gap = !isNaN(parsedGap) ? Math.max(0, parsedGap) : 15;
     window.recreateBroadcastGroups[groupIndex].selectedGapMinutes = gap;
-    const currentCount = (window.recreateBroadcastGroups[groupIndex].times || []).length;
-    if (currentCount > 1) {
-      autoAdjustSubsequentSlotsFrom(groupIndex, 0);
-      syncRecreateSlotsFromGroups();
-      renderRecreateSlotList();
-    }
+    autoAdjustSubsequentSlotsFrom(groupIndex, 0);
+    syncRecreateSlotsFromGroups();
+    renderRecreateSlotList();
+    scheduleAutoSaveRecreateTemplate();
   }
 }
 window.updateGroupGapMinutes = updateGroupGapMinutes;
@@ -10853,6 +10870,7 @@ function updateGroupSlotTime(groupIndex, timeIndex, value, isTimeOnly = false) {
 
       syncRecreateSlotsFromGroups();
       renderRecreateSlotList();
+      scheduleAutoSaveRecreateTemplate();
     }
   }
 }
@@ -11897,13 +11915,12 @@ function saveRecreateSlotFullEdit() {
       group.loopVideo = isLoop;
     }
 
-    // Adjust subsequent slots start time if duration changed
-    if (Array.isArray(group.times) && group.times.length > 1) {
-      autoAdjustSubsequentSlotsFrom(groupIndex, timeIndex);
-    }
+    // Adjust subsequent slots start time if duration changed (same group & subsequent streamkey groups)
+    autoAdjustSubsequentSlotsFrom(groupIndex, timeIndex);
 
     syncRecreateSlotsFromGroups();
     renderRecreateSlotList();
+    scheduleAutoSaveRecreateTemplate();
     if (typeof loadRecreateTitleRotationPreview === 'function') {
       loadRecreateTitleRotationPreview();
     }
@@ -11958,7 +11975,155 @@ window.addRecreateQuickSlot = addRecreateQuickSlot;
 window.removeRecreateSlot = removeRecreateSlot;
 window.removeRecreateBroadcast = removeRecreateBroadcast;
 
+let _recreateAutoSaveTimer = null;
+window._recreateTemplateDirty = false;
+
+function scheduleAutoSaveRecreateTemplate() {
+  window._recreateTemplateDirty = true;
+  if (_recreateAutoSaveTimer) clearTimeout(_recreateAutoSaveTimer);
+  _recreateAutoSaveTimer = setTimeout(() => {
+    _recreateAutoSaveTimer = null;
+    persistRecreateTemplateSettings(false);
+  }, 450);
+}
+window.scheduleAutoSaveRecreateTemplate = scheduleAutoSaveRecreateTemplate;
+
+async function persistRecreateTemplateSettings(useKeepalive = false) {
+  if (_recreateAutoSaveTimer) {
+    clearTimeout(_recreateAutoSaveTimer);
+    _recreateAutoSaveTimer = null;
+  }
+  const template = window.currentRecreateTemplate;
+  const groups = window.recreateBroadcastGroups;
+  if (!template || !template.id || !Array.isArray(groups) || groups.length === 0) {
+    window._recreateTemplateDirty = false;
+    return false;
+  }
+
+  window._recreateTemplateDirty = false;
+
+  const firstGroup = groups[0];
+  const firstSlot = (firstGroup.times && firstGroup.times[0]) ? firstGroup.times[0] : firstGroup;
+  const topTotalMins = parseInt(firstSlot.streamDurationMinutes, 10)
+    || (((parseInt(firstSlot.durationHours, 10) || 0) * 60) + (parseInt(firstSlot.durationMinutes, 10) || 0))
+    || parseInt(firstGroup.streamDurationMinutes, 10)
+    || (((parseInt(firstGroup.durationHours, 10) || 0) * 60) + (parseInt(firstGroup.durationMinutes, 10) || 0))
+    || 0;
+  const topH = Math.floor(topTotalMins / 60);
+  const topM = topTotalMins % 60;
+
+  const updateBody = {
+    durationHours: topH,
+    durationMinutes: topM,
+    streamDurationMinutes: topTotalMins
+  };
+
+  const isMulti = Boolean(template.isMultiBroadcast || groups.length > 1 || (typeof template.description === 'string' && template.description.trim().startsWith('[')));
+  if (isMulti) {
+    const updatedBroadcasts = groups.map((grp) => {
+      const slot0 = (grp.times && grp.times[0]) ? grp.times[0] : grp;
+      const gTotalMins = parseInt(slot0.streamDurationMinutes, 10)
+        || (((parseInt(slot0.durationHours, 10) || 0) * 60) + (parseInt(slot0.durationMinutes, 10) || 0))
+        || parseInt(grp.streamDurationMinutes, 10)
+        || (((parseInt(grp.durationHours, 10) || 0) * 60) + (parseInt(grp.durationMinutes, 10) || 0))
+        || 0;
+      const gH = Math.floor(gTotalMins / 60);
+      const gM = gTotalMins % 60;
+      return {
+        accountId: grp.accountId || template.account_id || null,
+        channelName: grp.channelName || template.channel_name || null,
+        title: grp.title || template.title,
+        originalTitle: grp.originalTitle || template.title,
+        description: grp.description || '',
+        titleFolderId: grp.titleFolderId !== undefined ? grp.titleFolderId : (template.title_folder_id || null),
+        streamId: grp.streamId !== undefined ? grp.streamId : template.stream_id,
+        streamKey: grp.streamKey !== undefined ? grp.streamKey : (template.stream_key || ''),
+        thumbnailFolder: grp.thumbnailFolder !== undefined ? grp.thumbnailFolder : template.thumbnail_folder,
+        pinnedThumbnail: grp.pinnedThumbnail || null,
+        durationHours: gH,
+        durationMinutes: gM,
+        streamDurationMinutes: gTotalMins,
+        selectedGapMinutes: grp.selectedGapMinutes !== undefined ? (parseInt(grp.selectedGapMinutes, 10) || 0) : 15,
+        loopVideo: grp.loopVideo !== false,
+        videoId: grp.videoId || template.video_id || null,
+        videoName: grp.videoName || null,
+        audioId: grp.audioId || template.audio_id || null,
+        audioName: grp.audioName || null,
+        privacyStatus: grp.privacyStatus || template.privacy_status || 'unlisted'
+      };
+    });
+    updateBody.description = JSON.stringify(updatedBroadcasts);
+  } else {
+    updateBody.videoId = firstGroup.videoId !== undefined ? firstGroup.videoId : template.video_id;
+    updateBody.audioId = firstGroup.audioId !== undefined ? firstGroup.audioId : template.audio_id;
+    updateBody.streamId = firstGroup.streamId !== undefined ? firstGroup.streamId : template.stream_id;
+    updateBody.streamKey = firstGroup.streamKey !== undefined ? firstGroup.streamKey : template.stream_key;
+    updateBody.thumbnailFolder = firstGroup.thumbnailFolder !== undefined ? firstGroup.thumbnailFolder : template.thumbnail_folder;
+    updateBody.pinnedThumbnail = firstGroup.pinnedThumbnail || null;
+    updateBody.loopVideo = firstGroup.loopVideo !== false;
+  }
+
+  // Keep recurring_time synced if template already has recurring enabled
+  if (template.recurring_enabled) {
+    const allTimes = [];
+    groups.forEach(g => {
+      (g.times || []).forEach(t => {
+        const to = t.timeOnly || (t.scheduleTime && t.scheduleTime.includes('T') ? t.scheduleTime.split('T')[1].slice(0, 5) : '');
+        if (to) allTimes.push(to);
+      });
+    });
+    if (allTimes.length > 0) {
+      updateBody.recurringTime = allTimes.join(',');
+    }
+  }
+
+  // Update in-memory template cache immediately
+  template.duration_hours = topH;
+  template.duration_minutes = topM;
+  template.stream_duration_minutes = topTotalMins;
+  if (updateBody.description) template.description = updateBody.description;
+  if (updateBody.recurringTime) template.recurring_time = updateBody.recurringTime;
+
+  try {
+    await fetch(`/api/youtube/templates/${template.id}`, {
+      method: 'PUT',
+      keepalive: Boolean(useKeepalive),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': getCsrfToken()
+      },
+      body: JSON.stringify(updateBody)
+    });
+    return true;
+  } catch (err) {
+    console.warn('[recreate] Auto-save template failed:', err);
+    return false;
+  }
+}
+window.persistRecreateTemplateSettings = persistRecreateTemplateSettings;
+
+// Auto-save pending template duration/schedule edits if user closes/reloads tab
+window.addEventListener('pagehide', () => {
+  if (window._recreateTemplateDirty && window.currentRecreateTemplate && window.currentRecreateTemplate.id) {
+    persistRecreateTemplateSettings(true);
+  }
+});
+window.addEventListener('beforeunload', () => {
+  if (window._recreateTemplateDirty && window.currentRecreateTemplate && window.currentRecreateTemplate.id) {
+    persistRecreateTemplateSettings(true);
+  }
+});
+
 function closeRecreateFromTemplateModal() {
+  const wasDirty = Boolean(window._recreateTemplateDirty || _recreateAutoSaveTimer);
+  if (wasDirty && window.currentRecreateTemplate && window.currentRecreateTemplate.id) {
+    persistRecreateTemplateSettings(true).then((saved) => {
+      if (saved && typeof loadBroadcastTemplates === 'function') {
+        loadBroadcastTemplates();
+      }
+    });
+  }
+
   const modal = document.getElementById('recreateFromTemplateModal');
   if (modal) {
     modal.classList.add('hidden');

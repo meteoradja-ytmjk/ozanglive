@@ -14413,30 +14413,53 @@ app.put('/api/youtube/templates/:id', isAuthenticated, async (req, res) => {
       durationHours, durationMinutes, streamDurationMinutes, loopVideo, videoId, audioId, scheduleType
     } = req.body;
 
-    console.log('[update-template] Received thumbnailFolder:', thumbnailFolder);
-    console.log('[update-template] Received pinnedThumbnail:', pinnedThumbnail);
+    // Support both camelCase and snake_case payloads
+    const effThumbPath = thumbnailPath !== undefined ? thumbnailPath : req.body.thumbnail_path;
+    const effThumbFolder = thumbnailFolder !== undefined ? thumbnailFolder : req.body.thumbnail_folder;
+    const effPinnedThumb = pinnedThumbnail !== undefined ? pinnedThumbnail : req.body.pinned_thumbnail;
+    const effStreamId = streamId !== undefined ? streamId : req.body.stream_id;
+    const effStreamKey = streamKey !== undefined ? streamKey : req.body.stream_key;
+    const effDurHours = durationHours !== undefined ? durationHours : req.body.duration_hours;
+    const effDurMins = durationMinutes !== undefined ? durationMinutes : req.body.duration_minutes;
+    const effTotalDurMins = streamDurationMinutes !== undefined ? streamDurationMinutes : req.body.stream_duration_minutes;
+    const effLoopVideo = loopVideo !== undefined ? loopVideo : req.body.loop_video;
+    const effVideoId = videoId !== undefined ? videoId : req.body.video_id;
+    const effAudioId = audioId !== undefined ? audioId : req.body.audio_id;
+
+    console.log('[update-template] Received thumbnailFolder:', effThumbFolder);
+    console.log('[update-template] Received pinnedThumbnail:', effPinnedThumb);
     console.log('[update-template] Received streamKeyFolderMapping:', streamKeyFolderMapping);
     console.log('[update-template] Received titleFolderId:', titleFolderId);
 
     const updateData = {};
     if (name !== undefined) updateData.name = name;
     if (title !== undefined) updateData.title = title;
-    if (template.description && template.description.startsWith('[')) {
+    if (description && typeof description === 'string' && description.trim().startsWith('[')) {
+      // Explicit updated multi-broadcast array sent from client (e.g. Recreate modal auto-save)
+      try {
+        const incomingList = JSON.parse(description);
+        if (Array.isArray(incomingList)) {
+          updateData.description = JSON.stringify(incomingList);
+        }
+      } catch (e) {
+        updateData.description = description;
+      }
+    } else if (template.description && template.description.startsWith('[')) {
       // Preserve and sync multi-broadcast template array with updated title/privacy/folder/duration/media
       try {
         const list = JSON.parse(template.description);
         if (Array.isArray(list) && list.length > 0) {
           if (title !== undefined) list[0].title = title;
           if (privacyStatus !== undefined) list.forEach(b => { b.privacyStatus = privacyStatus; });
-          if (thumbnailFolder !== undefined) list.forEach(b => { b.thumbnailFolder = thumbnailFolder; });
-          if (pinnedThumbnail !== undefined) list[0].pinnedThumbnail = pinnedThumbnail;
-          if (thumbnailPath !== undefined) list[0].thumbnailPath = thumbnailPath;
-          if (durationHours !== undefined) list[0].durationHours = parseInt(durationHours) || 0;
-          if (durationMinutes !== undefined) list[0].durationMinutes = parseInt(durationMinutes) || 0;
-          if (streamDurationMinutes !== undefined) list[0].streamDurationMinutes = parseInt(streamDurationMinutes) || 0;
-          if (loopVideo !== undefined) list[0].loopVideo = (loopVideo === 'true' || loopVideo === true || loopVideo === 1 || loopVideo === '1');
-          if (videoId !== undefined) list[0].videoId = videoId || null;
-          if (audioId !== undefined) list[0].audioId = audioId || null;
+          if (effThumbFolder !== undefined) list.forEach(b => { b.thumbnailFolder = effThumbFolder; });
+          if (effPinnedThumb !== undefined) list[0].pinnedThumbnail = effPinnedThumb;
+          if (effThumbPath !== undefined) list[0].thumbnailPath = effThumbPath;
+          if (effDurHours !== undefined) list[0].durationHours = parseInt(effDurHours) || 0;
+          if (effDurMins !== undefined) list[0].durationMinutes = parseInt(effDurMins) || 0;
+          if (effTotalDurMins !== undefined) list[0].streamDurationMinutes = parseInt(effTotalDurMins) || 0;
+          if (effLoopVideo !== undefined) list[0].loopVideo = (effLoopVideo === 'true' || effLoopVideo === true || effLoopVideo === 1 || effLoopVideo === '1');
+          if (effVideoId !== undefined) list[0].videoId = effVideoId || null;
+          if (effAudioId !== undefined) list[0].audioId = effAudioId || null;
           if (description && !description.startsWith('[')) {
             list[0].description = description;
           }
@@ -14451,12 +14474,12 @@ app.put('/api/youtube/templates/:id', isAuthenticated, async (req, res) => {
     if (privacyStatus !== undefined) updateData.privacy_status = privacyStatus;
     if (tags !== undefined) updateData.tags = tags;
     if (categoryId !== undefined) updateData.category_id = categoryId;
-    if (thumbnailPath !== undefined) updateData.thumbnail_path = thumbnailPath;
-    if (thumbnailFolder !== undefined) updateData.thumbnail_folder = thumbnailFolder;
+    if (effThumbPath !== undefined) updateData.thumbnail_path = effThumbPath;
+    if (effThumbFolder !== undefined) updateData.thumbnail_folder = effThumbFolder;
     if (thumbnailIndex !== undefined || req.body.thumbnail_index !== undefined) {
       updateData.thumbnail_index = parseInt(thumbnailIndex !== undefined ? thumbnailIndex : req.body.thumbnail_index) || 0;
     }
-    if (pinnedThumbnail !== undefined) updateData.pinned_thumbnail = pinnedThumbnail;
+    if (effPinnedThumb !== undefined) updateData.pinned_thumbnail = effPinnedThumb;
     if (streamKeyFolderMapping !== undefined) {
       // Parse if string, otherwise use as-is
       if (typeof streamKeyFolderMapping === 'string') {
@@ -14469,15 +14492,16 @@ app.put('/api/youtube/templates/:id', isAuthenticated, async (req, res) => {
         updateData.stream_key_folder_mapping = streamKeyFolderMapping;
       }
     }
-    if (streamId !== undefined) updateData.stream_id = streamId;
-    if (streamKey !== undefined) updateData.stream_key = (streamKey || '').trim() || null;
-    if (videoId !== undefined) updateData.video_id = videoId || null;
-    if (audioId !== undefined) updateData.audio_id = audioId || null;
+    if (effStreamId !== undefined) updateData.stream_id = effStreamId;
+    if (effStreamKey !== undefined) updateData.stream_key = (effStreamKey || '').trim() || null;
+    if (effVideoId !== undefined) updateData.video_id = effVideoId || null;
+    if (effAudioId !== undefined) updateData.audio_id = effAudioId || null;
     if (scheduleType !== undefined) updateData.schedule_type = scheduleType;
-    if (durationHours !== undefined) updateData.duration_hours = parseInt(durationHours) || 0;
-    if (durationMinutes !== undefined) updateData.duration_minutes = parseInt(durationMinutes) || 0;
-    if (streamDurationMinutes !== undefined) updateData.stream_duration_minutes = parseInt(streamDurationMinutes) || 0;
-    if (loopVideo !== undefined) updateData.loop_video = (loopVideo === 'true' || loopVideo === true || loopVideo === 1 || loopVideo === '1') ? 1 : 0;
+    if (effDurHours !== undefined) updateData.duration_hours = parseInt(effDurHours) || 0;
+    if (effDurMins !== undefined) updateData.duration_minutes = parseInt(effDurMins) || 0;
+    if (effTotalDurMins !== undefined) updateData.stream_duration_minutes = parseInt(effTotalDurMins) || 0;
+    if (effLoopVideo !== undefined) updateData.loop_video = (effLoopVideo === 'true' || effLoopVideo === true || effLoopVideo === 1 || effLoopVideo === '1') ? 1 : 0;
+    if (recurringTime !== undefined) updateData.recurring_time = recurringTime;
     if (accountId !== undefined) {
       const parsedAccountId = parseInt(accountId);
       const targetAccount = await YouTubeCredentials.findById(parsedAccountId);
