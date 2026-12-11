@@ -4359,11 +4359,10 @@ app.post('/api/render/jobs', isAuthenticated, async (req, res) => {
     const parsedTarget = parseInt(targetDurationSeconds, 10);
     const target = Number.isFinite(parsedTarget) && parsedTarget > 0 ? parsedTarget : Math.max(0, computedSeconds || 0);
 
-    if (!followAudioDuration && target <= 0) {
+    // Allow single-file video render (with embedded audio) even when no separate audioIds are selected
+    const effectiveFollowAudio = !!followAudioDuration;
+    if (!effectiveFollowAudio && target <= 0 && (!Array.isArray(videoIds) || videoIds.length === 0)) {
       return res.status(400).json({ success: false, message: 'Durasi render harus lebih dari 0 detik atau aktifkan Follow Audio Duration' });
-    }
-    if (followAudioDuration && (!Array.isArray(audioIds) || audioIds.length === 0)) {
-      return res.status(400).json({ success: false, message: 'Pilih minimal 1 audio jika mengikuti total durasi audio' });
     }
 
     const currentUserId = req.session.userId;

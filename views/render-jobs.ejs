@@ -2132,6 +2132,57 @@ function loadPreviewOnSelection() {
 // ===== AUTO-PLAY AUDIO ON SELECTION =====
 let previewAudioElement = null;
 
+function syncVideoAudioPreview() {
+  const videoPlayer = document.getElementById('vizVideoPlayer');
+  const mainPreviewVideo = document.getElementById('mainPreviewVideo');
+  const audioControls = document.getElementById('vizAudioControls');
+  const playBtn = document.getElementById('vizPlayBtn');
+  const audioCheckboxes = document.querySelectorAll("input[name='audio']:checked");
+  const videoCheckboxes = document.querySelectorAll("input[name='video']:checked");
+  const isMutedSetting = Boolean(document.getElementById('muteVideoAudio')?.checked);
+  const volSlider = document.getElementById('vizAudioVolume');
+  const vol = volSlider ? (parseInt(volSlider.value, 10) || 50) / 100 : 0.5;
+
+  const useEmbeddedVideoAudio = (audioCheckboxes.length === 0 && videoCheckboxes.length > 0 && !isMutedSetting);
+
+  if (videoPlayer) {
+    videoPlayer.muted = !useEmbeddedVideoAudio;
+    videoPlayer.volume = vol;
+    if (!videoPlayer.dataset.audioProgressBound) {
+      videoPlayer.dataset.audioProgressBound = '1';
+      videoPlayer.addEventListener('timeupdate', () => {
+        const hasSepAudio = document.querySelectorAll("input[name='audio']:checked").length > 0;
+        if (!hasSepAudio && videoPlayer.duration) {
+          const pct = (videoPlayer.currentTime / videoPlayer.duration) * 100;
+          const bar = document.getElementById('vizAudioProgress');
+          if (bar) bar.style.width = pct + '%';
+        }
+      });
+    }
+  }
+  if (mainPreviewVideo) {
+    mainPreviewVideo.muted = !useEmbeddedVideoAudio;
+    mainPreviewVideo.volume = vol;
+  }
+
+  if (audioCheckboxes.length === 0) {
+    if (audioControls) {
+      audioControls.classList.toggle('hidden', !useEmbeddedVideoAudio);
+    }
+    if (useEmbeddedVideoAudio && videoPlayer && videoPlayer.src) {
+      if (videoPlayer.paused) {
+        videoPlayer.play().then(() => {
+          if (playBtn) playBtn.innerHTML = '<i class="ti ti-player-pause text-sm"></i>';
+        }).catch(() => {
+          if (playBtn) playBtn.innerHTML = '<i class="ti ti-player-play text-sm"></i>';
+        });
+      } else if (playBtn) {
+        playBtn.innerHTML = '<i class="ti ti-player-pause text-sm"></i>';
+      }
+    }
+  }
+}
+
 function autoPlayAudioPreview() {
   const audioCheckboxes = document.querySelectorAll("input[name='audio']:checked");
   const audioControls = document.getElementById('vizAudioControls');
@@ -2139,6 +2190,7 @@ function autoPlayAudioPreview() {
   if (audioCheckboxes.length > 0) {
     // Show audio controls
     audioControls.classList.remove('hidden');
+    syncVideoAudioPreview();
     
     if (vizEnabled && vizPreview) {
       // Stop direct audio first to prevent double playback
@@ -2152,9 +2204,9 @@ function autoPlayAudioPreview() {
       loadDirectAudioPreview();
     }
   } else {
-    audioControls.classList.add('hidden');
     stopDirectAudio();
     if (vizPreview) vizPreview.stop();
+    syncVideoAudioPreview();
   }
 }
 
@@ -2238,6 +2290,7 @@ async function loadVizVideoPreview() {
     videoPlayer.src = '';
     videoPlayer.style.display = 'none';
     placeholder.classList.remove('hidden');
+    syncVideoAudioPreview();
     return;
   }
   
@@ -2251,6 +2304,7 @@ async function loadVizVideoPreview() {
       const videoPath = video.filepath.startsWith('/') ? video.filepath : '/' + video.filepath;
       videoPlayer.src = videoPath;
       videoPlayer.style.display = 'block';
+      syncVideoAudioPreview();
       videoPlayer.play().catch(() => {});
       placeholder.classList.add('hidden');
     }
@@ -2382,6 +2436,25 @@ async function loadVizAudioPreview() {
 }
 
 function toggleVizAudioPlayback() {
+  const audioCheckboxes = document.querySelectorAll("input[name='audio']:checked");
+  const videoPlayer = document.getElementById('vizVideoPlayer');
+  const playBtn = document.getElementById('vizPlayBtn');
+
+  // Handle single-file embedded video audio when no separate audio is selected
+  if (audioCheckboxes.length === 0 && videoPlayer && videoPlayer.src) {
+    const isMutedSetting = Boolean(document.getElementById('muteVideoAudio')?.checked);
+    videoPlayer.muted = isMutedSetting;
+    if (!videoPlayer.paused) {
+      videoPlayer.pause();
+      if (playBtn) playBtn.innerHTML = '<i class="ti ti-player-play text-sm"></i>';
+    } else {
+      videoPlayer.play().then(() => {
+        if (playBtn) playBtn.innerHTML = '<i class="ti ti-player-pause text-sm"></i>';
+      }).catch(() => {});
+    }
+    return;
+  }
+
   // Handle visualizer audio
   if (vizEnabled && vizPreview && vizPreview.audioElement) {
     if (!vizPreview.audioElement.paused) {
@@ -2418,6 +2491,14 @@ function setVizVolume(val) {
   }
   if (previewAudioElement) {
     previewAudioElement.volume = val / 100;
+  }
+  const videoPlayer = document.getElementById('vizVideoPlayer');
+  if (videoPlayer) {
+    videoPlayer.volume = val / 100;
+  }
+  const mainPreviewVideo = document.getElementById('mainPreviewVideo');
+  if (mainPreviewVideo) {
+    mainPreviewVideo.volume = val / 100;
   }
 }
 
@@ -3315,18 +3396,7 @@ if (el.createBtn) {
         else alert('Pilih minimal 1 video');
         return;
       }
-
-      if (followAudio && audioIds.length === 0) {
-        if (typeof showToast === 'function') showToast('⚠ Pilih minimal 1 audio jika menggunakan "Follow Audio Duration"', 'warning');
-        else alert('Pilih minimal 1 audio jika menggunakan "Follow Audio Duration"');
-        return;
-      }
-
-      if (!followAudio && targetDurationSeconds === 0) {
-        if (typeof showToast === 'function') showToast('⚠ Set durasi minimal 1 menit atau aktifkan "Follow Audio Duration"', 'warning');
-        else alert('Set durasi minimal 1 menit atau aktifkan "Follow Audio Duration"');
-        return;
-      }
+      // Single-file video (with embedded audio) is allowed even when audioIds is empty or duration is 0 (auto-follows video duration)
 
       // Visual feedback: disable button
       if (btn) {
@@ -3558,18 +3628,7 @@ async function confirmSchedule() {
       else alert('Please select at least 1 video');
       return;
     }
-    
-    if (followAudio && audioIds.length === 0) {
-      if (typeof showToast === 'function') showToast('⚠ Pilih minimal 1 audio jika menggunakan "Follow Audio Duration"', 'warning');
-      else alert('Please select at least 1 audio when using "Follow Audio Duration"');
-      return;
-    }
-    
-    if (!followAudio && targetDurationSeconds === 0) {
-      if (typeof showToast === 'function') showToast('⚠ Set durasi minimal 1 menit atau aktifkan "Follow Audio Duration"', 'warning');
-      else alert('Set duration to at least 1 minute or enable "Follow Audio Duration"');
-      return;
-    }
+    // Single-file video (with embedded audio) is allowed even when audioIds is empty or duration is 0
     
     const renderData = {
       title: titleV || `Scheduled Render ${scheduledTime.toLocaleString('id-ID')}`,
@@ -5233,6 +5292,9 @@ if (el.muteVideoAudio) {
         muteVideoInfo.classList.add('hidden');
       }
     }
+    if (typeof syncVideoAudioPreview === 'function') {
+      syncVideoAudioPreview();
+    }
   });
 }
 
@@ -5555,6 +5617,9 @@ function refreshMiniPreview() {
         
         // Apply overlay, watermark, and visualizer
         updateRealtimePreview();
+        if (typeof syncVideoAudioPreview === 'function') {
+          syncVideoAudioPreview();
+        }
       }
     })
     .catch(err => {

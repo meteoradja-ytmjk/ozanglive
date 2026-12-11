@@ -373,15 +373,26 @@ async function renderLoopVideo({
     // Calculate effective target duration
     let effectiveTargetDuration = targetDurationSeconds;
     
-    if (followAudioDuration && audioPaths?.length > 0) {
-      console.log('[RENDER] Calculating audio duration...');
-      const audioDurations = await Promise.all(audioPaths.map(async (audioPath) => {
-        const meta = await ffprobeAsync(audioPath);
-        return Number(meta?.format?.duration || 0);
-      }));
-      const totalAudioDuration = audioDurations.reduce((sum, val) => sum + val, 0);
-      effectiveTargetDuration = totalAudioDuration > 0 ? Math.ceil(totalAudioDuration) : targetDurationSeconds;
-      console.log('[RENDER] Audio duration:', totalAudioDuration, 's');
+    if (followAudioDuration || effectiveTargetDuration <= 0) {
+      if (audioPaths?.length > 0) {
+        console.log('[RENDER] Calculating audio duration...');
+        const audioDurations = await Promise.all(audioPaths.map(async (audioPath) => {
+          const meta = await ffprobeAsync(audioPath);
+          return Number(meta?.format?.duration || 0);
+        }));
+        const totalAudioDuration = audioDurations.reduce((sum, val) => sum + val, 0);
+        effectiveTargetDuration = totalAudioDuration > 0 ? Math.ceil(totalAudioDuration) : effectiveTargetDuration;
+        console.log('[RENDER] Audio duration:', totalAudioDuration, 's');
+      } else if (videoPaths?.length > 0) {
+        console.log('[RENDER] Single-file / embedded-audio mode: calculating source video duration...');
+        const vidDurations = await Promise.all(videoPaths.map(async (videoPath) => {
+          const meta = await ffprobeAsync(videoPath).catch(() => null);
+          return Number(meta?.format?.duration || 0);
+        }));
+        const totalVidDur = vidDurations.reduce((sum, val) => sum + val, 0);
+        effectiveTargetDuration = totalVidDur > 0 ? Math.ceil(totalVidDur) : Math.max(60, effectiveTargetDuration || 0);
+        console.log('[RENDER] Source video duration:', totalVidDur, 's');
+      }
     }
     
     console.log('[RENDER] Effective Duration:', effectiveTargetDuration, 's');
@@ -540,7 +551,7 @@ async function renderLoopVideo({
     // Prepare video input (direct if 1 video >= target, otherwise concat list for stream copy)
     let videoInputPath = videoPaths[0];
     let videoIsConcat = false;
-    if (videoPaths.length > 1 || totalVideoDuration <= 0 || totalVideoDuration < effectiveTargetDuration) {
+    if (videoPaths.length > 1 || totalVideoDuration <= 0 || (totalVideoDuration + 0.5) < effectiveTargetDuration) {
       const safeVidDur = Math.max(1, totalVideoDuration);
       const videoLoops = Math.min(5000, Math.ceil(effectiveTargetDuration / safeVidDur) + 1);
       const videoConcatFile = path.join(workDir, 'videos.txt');
