@@ -146,23 +146,20 @@ class YouTubeService {
     const videoData = response.data;
     const videoId = videoData?.id;
 
-    // Upload custom thumbnail if provided
+    // Upload custom thumbnail if provided (wait briefly for YouTube to register videoId, then retry via uploadThumbnail)
     if (videoId && thumbnailBuffer && thumbnailBuffer.length > 0) {
       try {
         console.log(`[YouTubeService.uploadRegularVideo] Setting custom thumbnail for ${videoId}, size: ${thumbnailBuffer.length} bytes`);
-        const { Readable } = require('stream');
+        await new Promise(resolve => setTimeout(resolve, 1500));
         await Promise.race([
-          youtube.thumbnails.set({
-            videoId: videoId,
-            media: {
-              mimeType: thumbnailMimeType || 'image/jpeg',
-              body: Readable.from(thumbnailBuffer)
-            }
-          }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Thumbnail upload timed out after 25s')), 25000))
+          this.uploadThumbnail(accessToken, videoId, thumbnailBuffer, thumbnailMimeType || 'image/jpeg'),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Thumbnail upload timed out after 30s')), 30000))
         ]);
+        videoData.thumbnailUploaded = true;
         console.log(`[YouTubeService.uploadRegularVideo] Thumbnail set successfully for ${videoId} ✓`);
       } catch (thumbError) {
+        videoData.thumbnailUploaded = false;
+        videoData.thumbnailWarning = thumbError.message || 'Gagal mengupload thumbnail ke YouTube';
         console.warn(`[YouTubeService.uploadRegularVideo] Thumbnail upload warning (video was uploaded, but thumbnail failed):`, thumbError.message);
       }
     }
@@ -1977,14 +1974,19 @@ class YouTubeService {
     if (!imageBuffer || imageBuffer.length === 0) {
       throw new Error('Image buffer is empty');
     }
+    if (imageBuffer.length > 2 * 1024 * 1024) {
+      throw new Error(`Ukuran thumbnail (${(imageBuffer.length / (1024 * 1024)).toFixed(2)} MB) melebihi batas maksimal YouTube 2 MB`);
+    }
 
     // Auto-detect MIME type from buffer magic bytes to prevent YouTube API mediaBodyTypeInvalid rejection
     let detectedMime = mimeType || 'image/jpeg';
-    if (imageBuffer.length >= 8) {
+    if (imageBuffer.length >= 12) {
       if (imageBuffer[0] === 0xFF && imageBuffer[1] === 0xD8 && imageBuffer[2] === 0xFF) {
         detectedMime = 'image/jpeg';
       } else if (imageBuffer[0] === 0x89 && imageBuffer[1] === 0x50 && imageBuffer[2] === 0x4E && imageBuffer[3] === 0x47) {
         detectedMime = 'image/png';
+      } else if (imageBuffer[0] === 0x52 && imageBuffer[1] === 0x49 && imageBuffer[2] === 0x46 && imageBuffer[3] === 0x46 && imageBuffer.slice(8, 12).toString('ascii') === 'WEBP') {
+        throw new Error('Format WebP tidak didukung oleh YouTube Thumbnail API. Gunakan JPG atau PNG.');
       }
     }
 
@@ -1992,7 +1994,7 @@ class YouTubeService {
     oauth2Client.setCredentials({ access_token: accessToken });
     const youtube = google.youtube({ version: 'v3', auth: oauth2Client });
 
-    const maxAttempts = 3;
+    const maxAttempts = 4;
     let lastError = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -2015,7 +2017,8 @@ class YouTubeService {
       } catch (error) {
         lastError = error;
         const status = error.response ? error.response.status : error.status;
-        const isTransient = status === 404 || status === 409 || status === 500 || status === 502 || status === 503 || status === 504 || error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT';
+        const errMsg = String(error.message || '').toLowerCase();
+        const isTransient = !errMsg.includes('quota') && (status === 403 || status === 404 || status === 409 || status === 500 || status === 502 || status === 503 || status === 504 || error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT');
 
         console.warn(`[YouTubeService.uploadThumbnail] ⚠️ Attempt ${attempt}/${maxAttempts} failed: ${error.message} (status: ${status || 'unknown'})`);
         if (error.response?.data) {
@@ -2023,7 +2026,7 @@ class YouTubeService {
         }
 
         if (attempt < maxAttempts && isTransient) {
-          const delayMs = attempt * 1500;
+          const delayMs = attempt * 2000;
           console.log(`[YouTubeService.uploadThumbnail] Video ID ${broadcastId} not ready yet, retrying thumbnail upload in ${delayMs}ms...`);
           await new Promise(resolve => setTimeout(resolve, delayMs));
         } else {

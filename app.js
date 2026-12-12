@@ -4411,6 +4411,45 @@ app.post('/api/render/jobs', isAuthenticated, async (req, res) => {
       progress: 0
     });
 
+    // Instant pass-through for single ready-to-upload file (no separate audio, no mute, no visualizer/overlay)
+    const canCheckInstant = (
+      safeVideos.length === 1 &&
+      safeAudios.length === 0 &&
+      !muteVideoAudio &&
+      (!visualizerPreset || visualizerPreset === 'none') &&
+      !watermark &&
+      !overlayVideo &&
+      (!advancedAudio || !advancedAudio.enableDualAudio)
+    );
+    if (canCheckInstant) {
+      const srcPath = resolveMediaDiskPath(safeVideos[0].filepath);
+      if (srcPath && fs.existsSync(srcPath)) {
+        const meta = await ffprobeAsync(srcPath).catch(() => null);
+        const srcDur = Math.ceil(Number(meta?.format?.duration || 0));
+        const isInstantReady = (followAudioDuration || target <= 0 || (srcDur > 0 && Math.abs(target - srcDur) <= 2));
+        if (isInstantReady) {
+          const ext = path.extname(srcPath) || '.mp4';
+          const outputName = `render-${job.id}${ext}`;
+          const outputPath = path.join(__dirname, 'public', 'uploads', 'videos', outputName);
+          fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+          try {
+            fs.linkSync(srcPath, outputPath);
+          } catch (_) {
+            fs.copyFileSync(srcPath, outputPath);
+          }
+          await RenderJob.update(job.id, {
+            status: 'completed',
+            progress: 100,
+            output_path: `/uploads/videos/${outputName}`,
+            target_duration_seconds: srcDur > 0 ? srcDur : target,
+            elapsed_seconds: 0
+          });
+          console.log(`[RenderJob ${job.id}] ⚡ Instant single-file pass-through completed: ${outputName}`);
+          return res.json({ success: true, jobId: job.id, instant: true });
+        }
+      }
+    }
+
     setImmediate(async () => {
       try {
         await RenderJob.update(job.id, { status: 'processing', progress: 5 });
@@ -5022,6 +5061,8 @@ app.post('/api/render/jobs/:id/upload', isAuthenticated, thumbnailUpload.single(
           etaSeconds: 0,
           startedAt: uploadStartedAt,
           youtubeVideoId: uploadResult?.id || null,
+          thumbnailUploaded: uploadResult?.thumbnailUploaded !== false,
+          thumbnailWarning: uploadResult?.thumbnailWarning || null,
           error: null
         });
       } catch (bgErr) {
