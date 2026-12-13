@@ -6725,7 +6725,10 @@ function renderTemplateList(templates) {
           <span class="w-7 h-7 rounded-xl bg-[#1e153a] border border-[#482d77] text-[#a78bfa] font-bold text-xs sm:text-sm flex items-center justify-center flex-shrink-0 shadow-2xs">
             ${index + 1}
           </span>
-          <h4 class="font-bold text-white text-sm sm:text-base tracking-tight truncate min-w-0 leading-tight" title="${escapeHtml(template.name)}">
+          <h4 ondblclick="startInlineTemplateRename('${escapeJsString(template.id)}', this)"
+            onclick="handleTemplateTitleTap(event, '${escapeJsString(template.id)}', this)"
+            class="font-bold text-white hover:text-primary text-sm sm:text-base tracking-tight truncate min-w-0 leading-tight cursor-pointer transition-colors select-none"
+            title="${escapeHtml(template.name)} (Klik 2x untuk rename)">
             ${escapeHtml(template.name)}
           </h4>
         </div>
@@ -6827,6 +6830,106 @@ function renderTemplateList(templates) {
     content.appendChild(div);
   });
 }
+
+// Handle 2x tap on mobile touch screens for inline template rename
+function handleTemplateTitleTap(event, templateId, el) {
+  if (!el || el.dataset.renaming === '1') return;
+  const now = Date.now();
+  const lastTap = el._lastTapTime || 0;
+  el._lastTapTime = now;
+  if (now - lastTap > 0 && now - lastTap <= 380) {
+    event.preventDefault();
+    el._lastTapTime = 0;
+    startInlineTemplateRename(templateId, el);
+  }
+}
+window.handleTemplateTitleTap = handleTemplateTitleTap;
+
+// Inline double-click / double-tap rename for template card title
+function startInlineTemplateRename(templateId, h4El) {
+  if (!h4El || h4El.dataset.renaming === '1') return;
+
+  const cachedTmpl = Array.isArray(window.broadcastTemplates)
+    ? window.broadcastTemplates.find(t => String(t.id) === String(templateId))
+    : null;
+  const originalName = (cachedTmpl && cachedTmpl.name) ? cachedTmpl.name : h4El.textContent.trim();
+
+  h4El.dataset.renaming = '1';
+  h4El.classList.remove('truncate');
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = originalName;
+  input.maxLength = 120;
+  input.className = 'w-full bg-dark-900 text-white px-2.5 py-1 border border-primary rounded-lg text-sm sm:text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary/30';
+  input.onclick = (e) => e.stopPropagation();
+
+  h4El.innerHTML = '';
+  h4El.appendChild(input);
+  input.focus();
+  input.select();
+
+  let finished = false;
+  const restoreDisplay = (displayName) => {
+    h4El.dataset.renaming = '0';
+    h4El.classList.add('truncate');
+    h4El.textContent = displayName;
+    h4El.title = `${displayName} (Klik 2x untuk rename)`;
+  };
+
+  const commitRename = async () => {
+    if (finished) return;
+    finished = true;
+    const newName = input.value.trim();
+    if (!newName || newName === originalName) {
+      restoreDisplay(originalName);
+      return;
+    }
+
+    input.disabled = true;
+    try {
+      const resp = await fetch(`/api/youtube/templates/${encodeURIComponent(templateId)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': getCsrfToken()
+        },
+        body: JSON.stringify({ name: newName })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        throw new Error(data.error || 'Gagal mengganti nama template');
+      }
+      if (cachedTmpl) cachedTmpl.name = newName;
+      restoreDisplay(newName);
+      if (typeof showToast === 'function') {
+        showToast(`✓ Nama template diubah menjadi "${newName}"`, 'success');
+      }
+    } catch (err) {
+      console.error('[TemplateRename] Error:', err);
+      restoreDisplay(originalName);
+      if (typeof showToast === 'function') {
+        showToast(err.message || 'Gagal mengganti nama template', 'error');
+      }
+    }
+  };
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitRename();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (finished) return;
+      finished = true;
+      restoreDisplay(originalName);
+    }
+  });
+  input.addEventListener('blur', () => {
+    commitRename();
+  });
+}
+window.startInlineTemplateRename = startInlineTemplateRename;
 
 // Create Template Modal
 function openCreateTemplateModal() {
